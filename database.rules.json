@@ -31,6 +31,38 @@
           ".validate": "newData.hasChildren(['by', 'at'])"
         }
       }
+    },
+    "spel": {
+      ".read": "auth != null && auth.token.email === 'kevin@sinterklaaslijstje.app'",
+      ".write": "auth != null && auth.token.email === 'kevin@sinterklaaslijstje.app'",
+      "state": {
+        ".read": "auth != null && auth.token.email.matches(/^(freek|kelly|kevin|annemiek|petra|martin)@sinterklaaslijstje\\.app$/)"
+      },
+      "secret": {
+        "$p": {
+          ".read": "auth != null && auth.token.email === $p + '@sinterklaaslijstje.app'"
+        }
+      },
+      "attempts": {
+        ".read": "auth != null && auth.token.email.matches(/^(freek|kelly|kevin|annemiek|petra|martin)@sinterklaaslijstje\\.app$/)",
+        "$id": {
+          ".write": "auth != null && auth.token.email.matches(/^(freek|kelly|kevin|annemiek|petra|martin)@sinterklaaslijstje\\.app$/) && !data.exists() && newData.child('by').val() + '@sinterklaaslijstje.app' === auth.token.email",
+          ".validate": "newData.hasChildren(['by', 'code', 'at']) && newData.child('code').isString() && newData.child('code').val().length <= 8"
+        }
+      },
+      "hintreq": {
+        ".read": "auth != null && auth.token.email.matches(/^(freek|kelly|kevin|annemiek|petra|martin)@sinterklaaslijstje\\.app$/)",
+        "$id": {
+          ".write": "auth != null && auth.token.email.matches(/^(freek|kelly|kevin|annemiek|petra|martin)@sinterklaaslijstje\\.app$/) && !data.exists() && newData.child('by').val() + '@sinterklaaslijstje.app' === auth.token.email",
+          ".validate": "newData.hasChildren(['by', 'puzzle', 'at']) && newData.child('puzzle').isString()"
+        }
+      },
+      "presence": {
+        ".read": "auth != null && auth.token.email.matches(/^(freek|kelly|kevin|annemiek|petra|martin)@sinterklaaslijstje\\.app$/)",
+        "$p": {
+          ".write": "auth != null && auth.token.email === $p + '@sinterklaaslijstje.app'"
+        }
+      }
     }
   }
 }

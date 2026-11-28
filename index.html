@@ -96,6 +96,9 @@ textarea{min-height:72px;resize:vertical}
 .banner{background:var(--note);border:1px solid var(--note-line);border-radius:var(--r);padding:12px 14px;font-size:14px}
 .secret{font-size:13px;color:var(--muted)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:10}
+.foot{text-align:center;font-size:12px;padding-top:24px}
+.foot a{color:var(--muted);text-decoration:none}
+.foot a:hover{text-decoration:underline}
 @media (max-width:420px){.item-main{grid-template-columns:72px 1fr}.thumb{width:72px;height:72px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -107,6 +110,7 @@ textarea{min-height:72px;resize:vertical}
     <h1>Sint Verlanglijstjes</h1>
   </header>
   <div id="view"><div class="empty">Lijstjes laden…</div></div>
+  <footer class="foot"><a href="spel.html">Privacy</a></footer>
 </div>
 <div class="toast" id="toast" hidden></div>
 
