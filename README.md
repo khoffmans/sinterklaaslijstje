@@ -49,3 +49,16 @@ Zo'n link is net zo geheim als de code zelf: stuur hem alleen naar de persoon ze
 
 - **Code kwijt of uitgelekt:** Authentication → Gebruikers → bij die persoon *Wachtwoord opnieuw instellen* kan niet zonder e-mail, dus: gebruiker verwijderen en opnieuw toevoegen met een nieuwe code. Het lijstje blijft bewaard.
 - **Opnieuw beginnen na pakjesavond:** in de database `items` en `notes` verwijderen.
+
+## De Code van Sint (geheim spel)
+
+`spel.html` is een escape-room-spel voor pakjesavond. De link staat vermomd als **Privacy** onderaan de lijstjes.
+Zolang het spel niet is opengezet, ziet iedereen daar gewoon een saaie privacyverklaring.
+
+- **Kevin (spelleider):** log in op de lijstjes en tik op *Privacy*. Je komt in het bedieningspaneel: code, rollen, teksten, hints en het Grote Boek instellen, en tijdens het spel de klok, pauze en scènes bedienen.
+- **Tv:** open `https://khoffmans.github.io/sinterklaaslijstje/spel.html?tv#kevin-JOUWCODE` en druk op *Zet het scherm aan* (zet het geluid aan).
+- **Spelers:** tikken op pakjesavond op *Privacy* en krijgen hun geheime envelop, het codetoetsenbord en de Hulppiet.
+- Codes en hints worden gecontroleerd door de tv of Kevins telefoon. Laat minstens één van die twee open staan.
+- De spelers kunnen de juiste code niet zien: die staat in `spel/admin`, dat alleen Kevin mag lezen.
+
+**Na het bijwerken eenmalig:** kopieer `database.rules.json` opnieuw naar de Realtime Database → *Regels* → *Publiceren*. Anders werkt het spel niet.

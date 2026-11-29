@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Privacy – Sint Verlanglijstjes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f6efe6; --surface:#fffaf3; --sunk:#efe4d4; --fg:#2b1d14; --muted:#7a6656; --line:#e2d3bf;
+  --mijter:#b3261e; --mijter-ink:#fff6ee; --goud:#b8862b; --note:#fff1c9; --note-line:#e9cf7f; --ok:#2f7a4a;
+  --display:"Young Serif", Georgia, "Times New Roman", serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:14px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#1b1410; --surface:#261c16; --sunk:#30241c; --fg:#f3e8dc; --muted:#b19c8a; --line:#3d2f25;
+  --mijter:#e0574b; --mijter-ink:#1b1410; --goud:#d9aa52; --note:#3a3020; --note-line:#6b5a32; --ok:#5fbf83; color-scheme:dark}}
+/* het spel zelf is altijd donker */
+body.game{--bg:#120c0a; --surface:#1f1612; --sunk:#2a1e18; --fg:#f6ead9; --muted:#b39c86; --line:#3b2b22;
+  --mijter:#e0574b; --mijter-ink:#160e0b; --goud:#e2b458; --note:#3a2e1c; --note-line:#6b5a32; --ok:#64c98b; color-scheme:dark}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;padding-inline:16px;padding-block:20px 48px}
+[hidden]{display:none!important}
+.wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:clamp(28px,7vw,40px)} h2{font-size:24px} h3{font-size:20px}
+p{margin:0}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+a{color:var(--mijter)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--goud);outline-offset:2px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+label.inline{flex-direction:row;align-items:center;gap:8px;font-weight:500}
+input[type=text],input[type=number],input[type=password],textarea,select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-weight:400}
+textarea{min-height:80px;resize:vertical}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--mijter);color:var(--mijter-ink)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);font-weight:600}
+.btn.gold{background:var(--goud);color:#1a120c}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.link-btn{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.err{color:var(--mijter);font-size:14px;font-weight:600}
+.okc{color:var(--ok);font-weight:700}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:50}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;background:var(--surface)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)} .dot.on{background:var(--ok)}
+details>summary{cursor:pointer;font-weight:700}
+.log{font-size:14px;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.log div{border-bottom:1px solid var(--line);padding:4px 0}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t td{border-bottom:1px solid var(--line);padding:6px 4px}
+table.t td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.small{font-size:13px}
+
+/* ---------- privacy (de vermomming) ---------- */
+.legal h2{font-size:19px;margin-top:8px}
+.legal p,.legal li{color:var(--muted);font-size:15px}
+
+/* ---------- telefoon van speler ---------- */
+.clock{font-family:var(--display);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.pclock{font-size:52px;line-height:1}
+.over{color:var(--mijter)}
+.env{border:1.5px dashed var(--goud);background:linear-gradient(160deg,#2b1f17,#1d1410);border-radius:var(--r);padding:22px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.seal{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e0574b,#8e1d16);display:grid;place-items:center;font-family:var(--display);font-size:24px;color:#ffe9d6;box-shadow:0 2px 0 #5c120d}
+.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--goud);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card.sab{border-left-color:var(--mijter);background:#2a1512}
+.card .body{white-space:pre-wrap}
+.symgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sym{border:1px solid var(--line);border-radius:10px;padding:6px 0;display:flex;flex-direction:column;align-items:center;background:var(--bg)}
+.sym .s,.symrow .s{font-size:30px;line-height:1.1}
+.sym .d{font-weight:700;color:var(--goud);font-variant-numeric:tabular-nums}
+.symrow{display:flex;gap:10px;justify-content:center;padding:6px 0}
+.symrow .s{width:52px;height:52px;display:grid;place-items:center;border-radius:50%}
+.symrow .s.target{box-shadow:0 0 0 3px #e0574b}
+.codebox{display:flex;gap:8px;justify-content:center}
+.codebox span{width:56px;height:68px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);display:grid;place-items:center;font-family:var(--display);font-size:36px}
+.codebox span.f{border-color:var(--goud)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:0 auto;width:100%}
+.keypad button{height:56px;border-radius:12px;border:1px solid var(--line);background:var(--sunk);font-size:24px;font-weight:700}
+.keypad button.ok{background:var(--mijter);color:var(--mijter-ink);border-color:var(--mijter);font-size:18px}
+.hintbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hintbtns button{text-align:left;border:1px solid var(--line);background:var(--sunk);border-radius:10px;padding:10px;font-weight:600;font-size:14px}
+.bubble{background:var(--note);border:1px solid var(--note-line);border-radius:12px;padding:10px 12px;white-space:pre-wrap}
+
+/* ---------- tv ---------- */
+body.tvmode{padding:0;overflow:hidden;height:100vh}
+.tv{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3vh;padding:5vh 6vw;
+  background:radial-gradient(ellipse at 50% 30%,#3a1410 0%,#160b09 55%,#080504 100%);overflow:hidden}
+.tv h1{font-size:7vh;color:#f3d9a4} .tv h2{font-size:4.6vh}
+.tv .eyebrow{font-size:2.2vh;color:#c9a979}
+.tv p{font-size:3vh}
+.tvclock{font-size:24vh;line-height:.95;color:#fff3df;text-shadow:0 0 4vh rgba(224,87,75,.35)}
+.tvclock.low{color:#ffb4a6;animation:pulse 1s infinite}
+.tvclock.over{color:#e0574b}
+.paused{font-size:3vh;font-weight:700;letter-spacing:.3em;color:#e2b458}
+@keyframes pulse{50%{opacity:.6}}
+.locks{display:flex;gap:2.4vh}
+.locks span{width:11vh;height:14vh;border-radius:2vh;border:.4vh solid #6b4a2c;background:#1f1410;display:grid;place-items:center;font-family:var(--display);font-size:9vh;color:#7e5f43}
+.locks.wrong span{border-color:#e0574b;color:#ffb4a6;animation:shake .5s 2}
+@keyframes shake{25%{transform:translateX(-1.2vh)}75%{transform:translateX(1.2vh)}}
+.stats{display:flex;gap:4vw;font-size:2.8vh;color:#d9c3a5}
+.stats b{font-size:4vh;display:block;color:#fff3df;font-family:var(--display);font-weight:400}
+.who{display:flex;gap:1.4vh;flex-wrap:wrap;justify-content:center}
+.who .chip{font-size:2.2vh;padding:.6vh 1.6vh;background:rgba(255,255,255,.04);border-color:#4a3427;color:#f3e1c8}
+.letter{max-width:62vw;text-align:left;font-family:var(--display);font-size:3.6vh;line-height:1.45;color:#f6e7cf;white-space:pre-wrap;
+  background:linear-gradient(170deg,#f3e2c3,#e2c99d);color:#3a2414;padding:5vh 5vw;border-radius:1vh;box-shadow:0 3vh 8vh rgba(0,0,0,.6);transform:rotate(-1deg)}
+.caret{display:inline-block;width:.5ch;background:#3a2414;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.banner{background:#e0574b;color:#1a0d0a;font-weight:700;font-size:3vh;padding:1.4vh 3vw;border-radius:1vh;max-width:80vw}
+.mist{position:absolute;left:-20%;right:-20%;bottom:-12vh;height:45vh;pointer-events:none;filter:blur(4vh);opacity:.55}
+.mist i{position:absolute;bottom:0;width:60vw;height:30vh;border-radius:50%;background:radial-gradient(ellipse,rgba(230,225,215,.55),transparent 70%);animation:drift 22s ease-in-out infinite alternate}
+.mist i:nth-child(2){left:30%;animation-duration:28s;animation-delay:-8s}
+.mist i:nth-child(3){left:60%;animation-duration:19s;animation-delay:-4s}
+@keyframes drift{from{transform:translateX(-12vw) scale(1)}to{transform:translateX(12vw) scale(1.25)}}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center;padding:6vh 8vw;z-index:20;animation:fadein .8s}
+@keyframes fadein{from{opacity:0}}
+.overlay.ketel{background:radial-gradient(ellipse at 50% 80%,#1e4a24 0%,#0a1a0c 60%,#030603 100%)}
+.overlay.hint,.overlay.bericht,.overlay.sab{background:rgba(8,5,4,.94)}
+.overlay h1{font-size:8vh;color:#f3d9a4}
+.overlay .big{font-size:4.4vh;max-width:70vw;white-space:pre-wrap;color:#fff3df;font-family:var(--display);line-height:1.35}
+.bubbles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bubbles i{position:absolute;bottom:-6vh;width:4vh;height:4vh;border-radius:50%;border:.3vh solid rgba(160,255,170,.5);background:rgba(120,230,140,.12);animation:rise 6s ease-in infinite}
+@keyframes rise{to{transform:translateY(-110vh) translateX(3vw);opacity:0}}
+.book{width:44vh;height:30vh;position:relative;perspective:120vh;margin-bottom:2vh}
+.book .pg{position:absolute;top:0;width:50%;height:100%;background:linear-gradient(90deg,#efe0c0,#f8ecd4);border:.4vh solid #7a2a1e;display:grid;place-items:center;font-family:var(--display);font-size:3vh;color:#5a2a1a}
+.book .l{left:0;border-radius:1vh 0 0 1vh;transform-origin:right center;animation:openl 2.2s ease-out forwards}
+.book .r{right:0;border-radius:0 1vh 1vh 0}
+.book .cover{position:absolute;inset:0;background:linear-gradient(135deg,#8e1d16,#5c120d);border-radius:1vh;display:grid;place-items:center;color:#f3d9a4;font-family:var(--display);font-size:4vh;transform-origin:left center;animation:opencover 2.2s ease-in-out forwards;border:.5vh solid #e2b458}
+@keyframes opencover{to{transform:rotateY(-170deg);opacity:.0}}
+@keyframes openl{from{opacity:0}to{opacity:1}}
+.start{font-size:4vh;padding:2vh 5vw;border-radius:2vh}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+/* Zelfde Firebase-project als de lijstjes (index.html) */
+const firebaseConfig = {
+  apiKey: "AIzaSyCUdclcx5ogsNoXeSGMDcWqwty4G_01o8U",
+  authDomain: "sinterklaaslijstje-954ad.firebaseapp.com",
+  databaseURL: "https://sinterklaaslijstje-954ad-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "sinterklaaslijstje-954ad",
+  storageBucket: "sinterklaaslijstje-954ad.firebasestorage.app",
+  messagingSenderId: "753845352112",
+  appId: "1:753845352112:web:803f424d780879ef8aed75"
+};
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, onValue, set, push, remove, update, runTransaction, onDisconnect, onChildAdded }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const PEOPLE = ["Freek","Kelly","Kevin","Annemiek","Petra","Martin"];
+const LEIDER = "Kevin";                                   // spelleider; moet gelijk zijn aan database.rules.json
+const PLAYERS = PEOPLE.filter(p=>p!==LEIDER);
+const KEY = n => n.toLowerCase();
+const NAME = k => PEOPLE.find(p=>KEY(p)===k) || k;
+const DOMAIN = "@sinterklaaslijstje.app";
+const TV = new URLSearchParams(location.search).has("tv");
+
+const ROLES = {
+  gedicht:     {t:"De Gedichtlezer",  d:"A"},
+  dialect:     {t:"De Dialectkenner", d:"B"},
+  ketel:       {t:"De Ketelmeester",  d:"B"},
+  code:        {t:"De Codekenner",    d:"C"},
+  beschrijver: {t:"De Beschrijver",   d:"C"},
+  speurneus:   {t:"De Speurneus",     d:"D"},
+};
+const PUZZLES = [["start","De chocoladeletters"],["gedicht","Het gedicht (A)"],["ketel","De toverketel (B)"],
+  ["telefoon","De Pietentelefoon (C)"],["zoek","De zoektocht (D)"],["volgorde","De volgorde"]];
+const SYMBOLS = ["★","☆","✦","✧","◆","◇","●","○","▲","△"];
+
+const DEFAULTS = {
+  digits:{A:"",B:"8",C:"",D:""}, order:"BDAC",
+  durationMin:45, wrongPenaltyMin:2, hintPenaltyMin:3, maxHints:3,
+  intro:`Lieve allemaal,
+
+Er is iets vreselijks gebeurd. Een Piet heeft mijn Grote Boek beveiligd met een geheime code… en hij is die code vergeten.
+
+Zonder het boek weet ik niet wie er dit jaar lief is geweest. En zonder boek: geen pakjes.
+
+De code bestaat uit vier cijfers. Ieder van jullie heeft op zijn telefoon een envelop met informatie die alleen jij hebt. Je mag vertellen wat erin staat, maar je mag het niet laten zien.
+
+Begin bij de chocoladeletters. Jullie hebben {min} minuten.
+
+Sinterklaas`,
+  straf:"De tijd is om! Iedereen opent straks zijn eerste cadeau terwijl hij in rijm vertelt wat erin zit. Maar speel gerust door: het boek moet nog steeds open.",
+  waar:"De pakjes liggen … (vul hier in waar je ze verstopt)",
+  oordelen:Object.fromEntries(PEOPLE.map(p=>[KEY(p),`${p} was dit jaar heel lief… op een paar dinsdagen na. De Sint knijpt een oogje toe.`])),
+  roles:{freek:["gedicht"],kelly:["code"],annemiek:["beschrijver"],petra:["dialect","speurneus"],martin:["ketel"]},
+  saboteur:"",
+  flesje:"2",
+  gedicht:`Toen Sint dit jaar zijn boek verloor
+en Piet de code kwijt was, hoor,
+liep heel het Pietenhuis in paniek:
+"De pakjes blijven dicht, wat een tragiek!"
+Eén cijfer heeft de Sint bedacht,
+kijk goed, het is hier ingebracht.
+Alleen wie leest met scherpe blik,
+antwoordt straks heel snel en kwik.
+Rijmen kan de Sint als geen,
+soms zit de clou niet in het rijm alleen.
+Elke regel heeft een begin,
+neem dat mee: daar zit het in.`,
+  raadsel:`Ik ben een getal.
+Neem het aantal handen van de Sint,
+tel er het aantal staven bij op
+en haal er het aantal mijters af.`,
+  ketelkaart:`Groen is de ketel, stil en koud,
+tot iemand het juiste flesje houdt.
+Giet het leeg, in één keer, vlot,
+en wacht tot de kleur niet meer verandert: dat is het slot.
+Maar kies je fout, dan kleurt hij mis,
+en raad je niet wat het cijfer is.`,
+  hints:{
+    start:["Kijk eens goed naar jullie chocoladeletters. Samen vormen ze een woord.","Het is iets waar je op pakjesavond iets in zet… bij de schoorsteen."],
+    gedicht:["Lees het gedicht niet alleen van links naar rechts, maar ook van boven naar beneden.","Pak van elke regel alleen de eerste letter."],
+    ketel:["Het raadsel van de Dialectkenner vertelt welk flesje je nodig hebt.","Giet het flesje in één keer leeg en wacht tot de kleur niet meer verandert."],
+    telefoon:["Beschrijver: noem niet alleen de vorm, maar ook of hij gevuld of open is.","Alleen het symbool in de rode cirkel telt."],
+    zoek:["Er hangen er ook een paar heel hoog… en een paar heel laag.","Vraag het eens aan de Speurneus: niet elke kleur telt mee."],
+    volgorde:["Niet alles is met gewone ogen te zien.","Schijn met het UV-lampje in de schoen."]
+  }
+};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, attrs={}, ...kids){
+  const el=document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v==null||v===false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2),v);
+    else if (k==="class") el.className=v;
+    else el.setAttribute(k, v===true?"":v);
+  }
+  for (const c of kids.flat()){ if(c==null||c===false) continue; el.append(c.nodeType?c:document.createTextNode(String(c))); }
+  return el;
+}
+function toast(m){ const t=$("#toast"); t.textContent=m; t.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>t.hidden=true,2600); }
+function fail(e){ console.error(e); toast(String(e).includes("ermission")?"Geen toegang. Zijn de databaseregels gepubliceerd?":"Dat lukte niet. Probeer het nog eens."); }
+const pad = n => String(n).padStart(2,"0");
+function fmt(ms){ const neg=ms<0; const t=neg?Math.floor(-ms/1000):Math.ceil(ms/1000); return (neg?"+":"")+Math.floor(t/60)+":"+pad(t%60); }
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function shuffle(a,r){ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const arr = x => Array.isArray(x) ? x.filter(v=>v!=null) : x && typeof x==="object" ? Object.values(x) : [];  // Firebase kan lijsten als object teruggeven
+const lines = s => String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
+
+/* ---------- toestand ---------- */
+const G = { authReady:false, me:null, state:null, admin:null, adminLoaded:false, secret:null, presence:{}, attempts:{}, hints:{},
+  offset:0, tvOn:false, envOpen:false, entry:"", busy:false, hintConfirm:null, seenAttemptAt:0, seenSceneAt:0, flashUntil:0,
+  loginErr:"", lastSecs:null, timeUpFor:null, renderKey:"" };
+const now = () => Date.now()+G.offset;
+
+function remaining(){
+  const s=G.state; if(!s) return 0;
+  if (!s.startedAt) return (s.durationMs||0)-(s.penaltyMs||0);
+  const end = s.phase==="opgelost" ? (s.solvedAt||now()) : (s.pausedAt||now());
+  return (s.durationMs||0)-(s.penaltyMs||0)-(end-s.startedAt-(s.pausedTotal||0));
+}
+function expectedCode(a){ return (a.order||"").split("").map(k=>a.digits?.[k]??"").join(""); }
+const SCENE_MS = {ketel:30000, hint:20000, bericht:20000};
+function activeScene(){ const sc=G.state?.scene; if(!sc) return null; return now()-sc.at < (SCENE_MS[sc.type]||20000) ? sc : null; }
+
+/* ---------- geluid (alleen tv) ---------- */
+let AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch{} } return AC; }
+function tone(f,dur,type="sine",vol=.2,delay=0,f2=null){
+  const c=ac(); if(!c) return; const t=c.currentTime+delay;
+  const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.05);
+}
+const SND = {
+  tick(){ tone(1200,.05,"square",.04); },
+  buzz(){ tone(110,.7,"sawtooth",.18); tone(117,.7,"sawtooth",.18); },
+  chime(){ tone(880,.6,"sine",.18); tone(1320,.9,"sine",.12,.15); },
+  gong(){ tone(196,3,"sine",.3); tone(392,2,"sine",.08); },
+  fanfare(){ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i===5?1.4:.28,"triangle",.2,i*.22)); },
+  bubble(){ for(let i=0;i<40;i++){ const f=180+Math.random()*500; tone(f,.12,"sine",.12,i*.18+Math.random()*.1,f*1.8); } },
+};
+
+/* ---------- render ---------- */
+function render(){
+  const v=$("#view");
+  // ingevulde velden bewaren tijdens het opnieuw tekenen
+  const keep=[...v.querySelectorAll("input[id],textarea[id],select[id]")].map(el=>[el.id, el.type==="checkbox"?el.checked:el.value]);
+  const opened=[...v.querySelectorAll("details[id]")].map(d=>[d.id,d.open]);
+  const focusId=document.activeElement?.id;
+  v.replaceChildren();
+  document.body.className="";
+  let key="privacy";
+  if (!G.authReady) v.append(h("div",{class:"wrap"},h("p",{class:"muted"},"Laden…")));
+  else if (TV){
+    if (G.me!==LEIDER) renderPrivacy(v);
+    else { key="tv"; document.body.className="tvmode game"; G.tvOn ? renderTV(v) : renderTVStart(v); }
+  }
+  else if (!G.me) renderPrivacy(v);
+  else if (G.me===LEIDER){ key="leider"; renderLeider(v); }
+  else if (!G.state?.open) renderPrivacy(v);
+  else { key="speler"; document.body.className="game"; renderPlayer(v); }
+  document.title = key==="privacy" ? "Privacy – Sint Verlanglijstjes" : "De Code van Sint";
+  if (key===G.renderKey){
+    for (const [id,val] of keep){ const el=document.getElementById(id); if(!el) continue; if(el.type==="checkbox") el.checked=val; else el.value=val; }
+    for (const [id,o] of opened){ const d=document.getElementById(id); if(d) d.open=o; }
+  }
+  G.renderKey=key;
+  if (focusId){ const el=document.getElementById(focusId); if(el) el.focus(); }
+  tick(true);
+}
+
+/* ----- de vermomming: een saaie privacyverklaring ----- */
+function renderPrivacy(v){
+  v.append(h("div",{class:"wrap legal"},
+    h("header",{},h("div",{class:"eyebrow"},"Sint Verlanglijstjes"),h("h1",{},"Privacyverklaring")),
+    h("p",{},"Laatst bijgewerkt: 1 november 2026"),
+    h("h2",{},"1. Welke gegevens we bewaren"),
+    h("p",{},"We bewaren alleen wat je zelf invult: je wensen, de bijbehorende links en foto's, en de notities die je bij lijstjes van anderen plaatst. We vragen geen e-mailadres, telefoonnummer of adres."),
+    h("h2",{},"2. Waar de gegevens staan"),
+    h("p",{},"De gegevens staan in een database van Google Firebase in België (europe-west1). Alleen de zes deelnemers kunnen ze lezen, met hun persoonlijke code."),
+    h("h2",{},"3. Cookies"),
+    h("p",{},"We gebruiken geen tracking- of advertentiecookies. Je browser onthoudt alleen dat je bent ingelogd, zodat je niet steeds je code hoeft in te vullen."),
+    h("h2",{},"4. Foto's van webshops"),
+    h("p",{},"Als je een link plakt, halen we de productfoto op via Microlink. Daarbij wordt alleen de link van de webshop gedeeld, geen persoonlijke gegevens."),
+    h("h2",{},"5. Bewaartermijn"),
+    h("p",{},"Na pakjesavond worden de lijstjes en notities verwijderd."),
+    h("h2",{},"6. Vragen"),
+    h("p",{},"Vragen over deze verklaring? Stel ze aan Kevin."),
+    h("p",{},h("a",{href:"./"},"← Terug naar de lijstjes")),
+    G.loginErr?h("p",{class:"err"},G.loginErr):null));
+}
+
+/* ----- telefoon van een speler ----- */
+function renderPlayer(v){
+  const s=G.state, cfg=s.cfg||{};
+  const w=h("div",{class:"wrap"});
+  w.append(h("header",{class:"stack",style:"gap:6px;text-align:center"},
+    h("div",{class:"eyebrow"},"De Code van Sint"),
+    s.phase==="spel"||s.phase==="opgelost" ? h("div",{class:"clock pclock","data-clock":""},"") : h("h1",{},"Het Grote Boek zit op slot"),
+    s.phase==="spel" ? h("div",{class:"muted small"},`Foute codes: ${s.wrong||0} · Hulppiet: ${s.hintsUsed||0}/${cfg.maxHints??3}`, s.pausedAt?" · PAUZE":"") : null));
+
+  if (s.phase==="opgelost"){ w.append(renderReveal()); v.append(w); return; }
+  if (s.phase==="lobby") w.append(h("div",{class:"panel",style:"text-align:center"},h("h2",{},"Wacht op de Sint…"),h("p",{class:"muted"},"Kijk naar de tv. Het spel begint zo.")));
+  if (s.phase==="intro") w.append(h("div",{class:"panel",style:"text-align:center"},h("h2",{},"Luister goed…"),h("p",{class:"muted"},"De Sint heeft een bericht. Kijk naar de tv.")));
+
+  if (s.phase!=="lobby") w.append(renderEnvelope());
+  if (s.phase==="spel"){ w.append(renderKeypad()); w.append(renderHulppiet()); }
+  v.append(w);
+}
+function cardEl(c){
+  return h("div",{class:"card"+(c.sab?" sab":"")},
+    c.sub?h("div",{class:"eyebrow"},c.sub):null, h("h3",{},c.title),
+    c.body?h("p",{class:"body"},c.body):null,
+    c.table?h("table",{class:"t"},arr(c.table).map(v=>arr(v)).map(([k,val])=>h("tr",{},h("td",{},k),h("td",{},val)))):null,
+    c.grid?h("div",{class:"symgrid"},arr(c.grid).map(g=>h("div",{class:"sym"},h("span",{class:"s"},g.s),h("span",{class:"d"},g.d)))):null,
+    c.row?h("div",{class:"symrow"},arr(c.row).map(g=>h("span",{class:"s"+(g.t?" target":"")},g.s))):null,
+    c.foot?h("p",{class:"muted small"},c.foot):null);
+}
+function renderEnvelope(){
+  if (!G.envOpen) return h("button",{class:"env",style:"border-style:dashed;cursor:pointer;color:inherit",onclick:()=>{G.envOpen=true;render();}},
+    h("div",{class:"seal"},"S"), h("h2",{},"Jouw envelop"), h("p",{class:"muted"},"Alleen voor jouw ogen. Tik om te openen."));
+  const cards=arr(G.secret?.cards);
+  return h("div",{class:"stack"},
+    h("div",{class:"row",style:"justify-content:space-between"},h("h2",{},"Jouw envelop"),
+      h("button",{class:"link-btn",onclick:()=>{G.envOpen=false;render();}},"Dichtdoen")),
+    cards.length?cards.map(cardEl):h("p",{class:"muted"},"Je envelop is nog leeg. Vraag het aan de spelleider."));
+}
+function myLatest(coll){ return Object.entries(coll).map(([id,x])=>({id,...x})).filter(x=>x.by===KEY(G.me)).sort((a,b)=>b.at-a.at)[0]; }
+function renderKeypad(){
+  const e=G.entry, last=myLatest(G.attempts);
+  const press=d=>{ if(G.entry.length<4){ G.entry+=d; render(); } };
+  let fb=null;
+  if (last){
+    if (!last.result) fb=h("p",{class:"muted",style:"text-align:center"},`${last.code}: de Sint controleert…`);
+    else if (last.result.ok) fb=h("p",{class:"okc",style:"text-align:center"},`${last.code} is goed!`);
+    else if (last.result.reason) fb=h("p",{class:"err",style:"text-align:center"},last.result.reason);
+    else fb=h("p",{class:"err",style:"text-align:center"},`${last.code} is fout! −${last.result.penalty} minuten`);
+  }
+  return h("div",{class:"panel"},
+    h("h2",{},"Code invoeren"),
+    h("div",{class:"codebox"},[0,1,2,3].map(i=>h("span",{class:e[i]?"f":""},e[i]||""))),
+    h("div",{class:"keypad"},
+      ["1","2","3","4","5","6","7","8","9"].map(d=>h("button",{onclick:()=>press(d)},d)),
+      h("button",{onclick:()=>{G.entry=G.entry.slice(0,-1);render();},"aria-label":"Wissen"},"⌫"),
+      h("button",{onclick:()=>press("0")},"0"),
+      h("button",{class:"ok",disabled:e.length!==4||G.busy||(last&&!last.result&&now()-last.at<15000),onclick:sendCode},"Probeer")),
+    h("p",{class:"muted small",style:"text-align:center"},`Een foute code kost ${G.state.cfg?.wrongPenaltyMin??2} minuten.`),
+    fb);
+}
+async function sendCode(){
+  if (G.entry.length!==4) return;
+  G.busy=true; render();
+  try{ await set(push(ref(db,"spel/attempts")),{by:KEY(G.me),code:G.entry,at:now()}); G.entry=""; }
+  catch(e){ fail(e); }
+  G.busy=false; render();
+}
+function renderHulppiet(){
+  const s=G.state, cfg=s.cfg||{}, left=(cfg.maxHints??3)-(s.hintsUsed||0), last=myLatest(G.hints);
+  const p=h("div",{class:"panel"},h("h2",{},"Roep de Hulppiet"),
+    h("p",{class:"muted small"},left>0?`Nog ${left} hint${left===1?"":"s"}. Elke hint kost ${cfg.hintPenaltyMin??3} minuten.`:"De Hulppiet is op."));
+  if (G.hintConfirm){
+    const nm=PUZZLES.find(x=>x[0]===G.hintConfirm)?.[1];
+    p.append(h("p",{},`Hint voor ${nm}? Dat kost ${cfg.hintPenaltyMin??3} minuten.`),
+      h("div",{class:"row"},h("button",{class:"btn",onclick:()=>askHint(G.hintConfirm)},"Ja, roep hem"),
+        h("button",{class:"btn ghost",onclick:()=>{G.hintConfirm=null;render();}},"Nee")));
+  } else if (left>0){
+    p.append(h("div",{class:"hintbtns"},PUZZLES.map(([k,nm])=>h("button",{onclick:()=>{G.hintConfirm=k;render();}},nm))));
+  }
+  if (last) p.append(last.result ? h("div",{class:"bubble"},"🎅 "+last.result.text) : h("p",{class:"muted"},"De Hulppiet komt eraan…"));
+  return p;
+}
+async function askHint(puzzle){
+  G.hintConfirm=null; render();
+  try{ await set(push(ref(db,"spel/hintreq")),{by:KEY(G.me),puzzle,at:now()}); }catch(e){ fail(e); }
+}
+function renderReveal(){
+  const r=G.state.reveal||{};
+  const mine=r.oordelen?.[KEY(G.me)];
+  return h("div",{class:"stack"},
+    h("div",{class:"panel",style:"text-align:center"},h("h2",{},"Het Grote Boek is open! 📖"),h("p",{class:"muted"},"Kijk naar de tv.")),
+    mine?h("div",{class:"card"},h("div",{class:"eyebrow"},"Wat de Sint over jou schreef"),h("p",{class:"body"},mine)):null,
+    r.waar?h("div",{class:"card"},h("div",{class:"eyebrow"},"En de pakjes…"),h("p",{class:"body"},r.waar)):null,
+    G.state.saboteur?h("div",{class:"card sab"},h("div",{class:"eyebrow"},"De saboteur was…"),h("h3",{},NAME(G.state.saboteur))):null);
+}
+
+/* ----- tv ----- */
+function renderTVStart(v){
+  v.append(h("div",{class:"tv"},
+    h("div",{class:"eyebrow"},"Tv-scherm"), h("h1",{},"De Code van Sint"),
+    h("button",{class:"btn gold start",id:"tvstart",onclick:()=>{ ac()?.resume?.(); document.documentElement.requestFullscreen?.().catch(()=>{}); G.tvOn=true; render(); }},"Zet het scherm aan"),
+    h("p",{class:"muted"},"Druk op OK op de afstandsbediening. Dan gaat het geluid aan.")));
+  queueMicrotask(()=>$("#tvstart")?.focus());
+}
+function mist(){ return h("div",{class:"mist"},h("i"),h("i"),h("i")); }
+function online(){ return h("div",{class:"who"},PLAYERS.map(p=>h("span",{class:"chip"},h("span",{class:"dot"+(G.presence[KEY(p)]?" on":"")}),p))); }
+function renderTV(v){
+  const s=G.state||{phase:"lobby"};
+  const tv=h("div",{class:"tv"}, mist());
+  if (s.phase==="lobby"){
+    tv.append(h("div",{class:"eyebrow"},"Pakjesavond"), h("h1",{},"De Code van Sint"), h("p",{},"Wacht op de Sint…"), online());
+  }
+  else if (s.phase==="intro"){
+    tv.append(h("div",{class:"letter",id:"letter"},""));
+    typeLetter();
+  }
+  else if (s.phase==="spel"){
+    const rem=remaining(), over=rem<=0, flash=now()<G.flashUntil, la=s.lastAttempt;
+    tv.append(...[h("div",{class:"eyebrow"},"Het Grote Boek zit op slot"),
+      h("div",{class:"clock tvclock","data-clock":""},""),
+      s.pausedAt?h("div",{class:"paused"},"PAUZE"):null,
+      h("div",{class:"locks"+(flash?" wrong":"")},[0,1,2,3].map(i=>h("span",{},flash&&la?la.code[i]:"?"))),
+      over?h("div",{class:"banner"},G.admin?.straf||DEFAULTS.straf):null,
+      h("div",{class:"stats"},
+        h("div",{},h("b",{},s.wrong||0),"foute codes"),
+        h("div",{},h("b",{},`${s.hintsUsed||0}/${s.cfg?.maxHints??3}`),"hulppiet"),
+        h("div",{},h("b",{},Math.round((s.penaltyMs||0)/60000)),"strafminuten")),
+      online()].filter(Boolean));
+  }
+  else if (s.phase==="opgelost") tv.append(...revealSlides());
+  v.append(tv);
+  const sc=activeScene();
+  if (sc && s.phase!=="opgelost") v.append(sceneEl(sc));
+  if (s.phase==="opgelost" && s.saboteur) v.append(h("div",{class:"overlay sab"},h("div",{class:"eyebrow"},"De saboteur was…"),h("h1",{},NAME(s.saboteur))));
+}
+function sceneEl(sc){
+  if (sc.type==="ketel") return h("div",{class:"overlay ketel"},
+    h("div",{class:"bubbles"},Array.from({length:18},(_,i)=>{ const b=h("i"); b.style.left=(i*5.5+Math.random()*4)+"%"; b.style.animationDelay=(-Math.random()*6)+"s"; b.style.transform=`scale(${.5+Math.random()})`; return b; })),
+    mist(), h("div",{class:"eyebrow"},"Stil allemaal…"), h("h1",{},"De toverketel ontwaakt"),
+    h("div",{class:"big"},sc.text||"Giet het juiste flesje erin… en wacht tot de kleur niet meer verandert."));
+  if (sc.type==="hint") return h("div",{class:"overlay hint"},h("div",{class:"eyebrow"},`De Hulppiet fluistert${sc.by?" tegen "+NAME(sc.by):""}…`),h("div",{class:"big"},sc.text));
+  return h("div",{class:"overlay bericht"},h("div",{class:"eyebrow"},"Bericht van de Sint"),h("div",{class:"big"},sc.text));
+}
+function revealSlides(){
+  const s=G.state, r=s.reveal||{}, t=now()-(s.solvedAt||now());
+  const ord=PEOPLE.filter(p=>r.oordelen?.[KEY(p)]);
+  const i=Math.floor((t-7000)/9000);
+  if (t<7000) return [h("div",{class:"book"},h("div",{class:"pg l"},"✦"),h("div",{class:"pg r"},"✦"),h("div",{class:"cover"},"Het Grote Boek")),
+    h("h1",{},"Het Grote Boek is open!"), h("p",{},`Nog ${fmt(Math.max(0,remaining()))} op de klok. Goed gedaan!`)];
+  if (i<ord.length){ const p=ord[i]; return [h("div",{class:"eyebrow"},"Uit het Grote Boek"), h("h1",{},p), h("div",{class:"letter"},r.oordelen[KEY(p)])]; }
+  return [h("div",{class:"eyebrow"},"En nu…"), h("h1",{},"De pakjes!"), h("div",{class:"letter"},r.waar||"")];
+}
+let typing=null;
+function typeLetter(){
+  const full=(G.admin?.intro||DEFAULTS.intro).replace("{min}",G.admin?.durationMin||DEFAULTS.durationMin);
+  if (typing && typing.full===full){ queueMicrotask(()=>paintLetter()); return; }
+  clearInterval(typing?.iv);
+  typing={full,n:0,iv:setInterval(()=>{ typing.n+=2; paintLetter(); if(typing.n>=full.length) clearInterval(typing.iv); },45)};
+}
+function paintLetter(){ const el=$("#letter"); if(!el||!typing) return; el.replaceChildren(typing.full.slice(0,typing.n), typing.n<typing.full.length?h("span",{class:"caret"}," "):""); }
+
+/* ----- spelleider (Kevin) ----- */
+const PHASE = {lobby:"Wachtkamer",intro:"Intro op tv",spel:"Spel loopt",opgelost:"Opgelost"};
+function renderLeider(v){
+  const s=G.state, a=G.admin;
+  const w=h("div",{class:"wrap"});
+  w.append(h("header",{class:"row",style:"justify-content:space-between"},
+    h("div",{},h("div",{class:"eyebrow"},"Geheim · alleen voor Kevin"),h("h1",{},"De Code van Sint")),
+    h("div",{class:"row"},h("a",{href:"./",class:"link-btn"},"Lijstjes"),h("button",{class:"link-btn",onclick:()=>signOut(auth)},"Uitloggen"))));
+  if (!a) w.append(h("div",{class:"panel",style:"border-color:var(--goud)"},h("strong",{},"Eerst instellen"),
+    h("p",{class:"muted"},"Vul hieronder bij Instellingen de cijfers in en klik op Opslaan. Dan worden ook alle enveloppen gemaakt.")));
+
+  // status
+  w.append(h("div",{class:"panel"},
+    h("div",{class:"row",style:"justify-content:space-between"},
+      h("strong",{},s?PHASE[s.phase]||s.phase:"Nog niet gestart"),
+      h("span",{class:"chip"},h("span",{class:"dot"+(s?.open?" on":"")}),s?.open?"Privacy-link opent het spel":"Privacy-link toont privacytekst")),
+    s?.phase==="spel"||s?.phase==="opgelost"?h("div",{class:"clock pclock","data-clock":""},""):null,
+    s?h("p",{class:"muted small"},`Foute codes: ${s.wrong||0} · Hints: ${s.hintsUsed||0} · Strafminuten: ${Math.round((s.penaltyMs||0)/60000)}${s.pausedAt?" · PAUZE":""}`):null,
+    h("div",{class:"row"},PLAYERS.map(p=>h("span",{class:"chip"},h("span",{class:"dot"+(G.presence[KEY(p)]?" on":"")}),p))),
+    a?h("p",{class:"small"},"Code: ",h("strong",{},expectedCode(a)||"nog niet ingevuld")):null));
+
+  // knoppen
+  const ph=s?.phase||"lobby";
+  w.append(h("div",{class:"panel"},h("h2",{},"Bediening"),
+    h("div",{class:"row"},
+      h("button",{class:"btn ghost",onclick:toggleOpen},s?.open?"Spel verbergen":"Spel openzetten"),
+      h("button",{class:"btn ghost",disabled:!a,onclick:()=>setPhase("intro")},"1. Intro op tv"),
+      h("button",{class:"btn",disabled:!a||ph==="spel",onclick:startClock},"2. Start de klok")),
+    ph==="spel"?h("div",{class:"row"},
+      h("button",{class:"btn gold",onclick:togglePause},s.pausedAt?"Hervat":"Pauze"),
+      h("button",{class:"btn ghost",onclick:()=>adjust(-60000)},"+1 min erbij"),
+      h("button",{class:"btn ghost",onclick:()=>adjust(60000)},"−1 min eraf")):null,
+    ph==="opgelost"?h("div",{class:"row"},
+      h("button",{class:"btn",disabled:!a?.saboteur,onclick:()=>update(ref(db,"spel/state"),{saboteur:s.saboteur?null:a.saboteur}).catch(fail)},s.saboteur?"Saboteur weer verbergen":"Onthul de saboteur")):null,
+    h("details",{id:"d-reset"},h("summary",{class:"small"},"Opnieuw beginnen"),
+      h("div",{class:"row",style:"margin-top:8px"},h("span",{class:"muted small"},"Zet de klok, pogingen en hints terug."),
+        h("button",{class:"btn ghost",onclick:resetGame},"Ja, reset het spel")))));
+
+  // scènes
+  w.append(h("div",{class:"panel"},h("h2",{},"Scènes op de tv"),
+    h("div",{class:"row"},
+      h("button",{class:"btn gold",onclick:()=>scene("ketel","")},"🧪 Ketelscène"),
+      h("button",{class:"btn ghost",onclick:()=>update(ref(db,"spel/state"),{scene:null}).catch(fail)},"Scène wissen")),
+    h("label",{},"Bericht van de Sint",h("textarea",{id:"msg",placeholder:"Bijv. Ik zie dat iemand stiekem op zijn telefoon kijkt…"})),
+    h("div",{class:"row"},h("button",{class:"btn",onclick:()=>{ const t=$("#msg").value.trim(); if(t){ scene("bericht",t); $("#msg").value=""; } }},"Toon op tv"))));
+
+  // logboek
+  const log=[...Object.values(G.attempts).map(x=>({...x,k:"code"})),...Object.values(G.hints).map(x=>({...x,k:"hint"}))].sort((a,b)=>b.at-a.at).slice(0,20);
+  w.append(h("div",{class:"panel"},h("h2",{},"Logboek"),
+    log.length?h("div",{class:"log"},log.map(x=>h("div",{},
+      h("span",{class:"muted small"},new Date(x.at).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" "),
+      h("strong",{},NAME(x.by)), x.k==="code"
+        ? [` probeert ${x.code}: `, x.result?(x.result.ok?h("span",{class:"okc"},"goed"):h("span",{class:"err"},x.result.reason||"fout")):"…"]
+        : [` vraagt hint (${PUZZLES.find(p=>p[0]===x.puzzle)?.[1]||x.puzzle}): `, x.result?h("em",{},x.result.text):"…"]))):h("p",{class:"muted"},"Nog niets gebeurd.")));
+
+  // tv
+  const tvUrl=new URL("spel.html?tv",location.href).href;
+  w.append(h("div",{class:"panel"},h("h2",{},"Tv-scherm"),
+    h("p",{class:"muted small"},"Open dit adres op de tv (of op een laptop met HDMI). Zet je eigen code achter het hekje, dan ben je meteen ingelogd:"),
+    h("code",{style:"overflow-wrap:anywhere;font-size:14px"},tvUrl+"#kevin-JOUWCODE"),
+    h("p",{class:"muted small"},"De tv (of dit scherm) controleert de codes en hints. Laat de tv of deze pagina dus open staan tijdens het spel."),
+    h("div",{class:"row"},h("a",{class:"btn ghost",href:"spel.html?tv",target:"_blank"},"Open tv-scherm hier"))));
+
+  // instellingen
+  w.append(G.adminLoaded ? settingsForm(a||DEFAULTS) : h("p",{class:"muted"},"Instellingen laden…"));
+  v.append(w);
+}
+function settingsForm(a){
+  const D=DEFAULTS, val=(x,d)=>x??d;
+  const ta=(id,label,value,rows=4,help)=>h("label",{},label,h("textarea",{id,rows:String(rows)},value),help?h("span",{class:"muted small",style:"font-weight:400"},help):null);
+  const f=h("details",{id:"d-set",open:!G.admin},h("summary",{},"Instellingen en enveloppen"),
+    h("div",{class:"stack",style:"margin-top:12px"},
+      h("h3",{},"De code"),
+      h("div",{class:"grid2"},
+        h("label",{},"A · kaarsen",h("input",{type:"text",id:"set-A",inputmode:"numeric",maxlength:"1",value:val(a.digits?.A,"")})),
+        h("label",{},"B · ketel (roze)",h("input",{type:"text",id:"set-B",inputmode:"numeric",maxlength:"1",value:val(a.digits?.B,D.digits.B)})),
+        h("label",{},"C · Pietentelefoon",h("input",{type:"text",id:"set-C",inputmode:"numeric",maxlength:"1",value:val(a.digits?.C,"")})),
+        h("label",{},"D · rode mijtertjes",h("input",{type:"text",id:"set-D",inputmode:"numeric",maxlength:"1",value:val(a.digits?.D,"")})),
+        h("label",{},"Volgorde (UV)",h("input",{type:"text",id:"set-order",maxlength:"4",value:val(a.order,D.order)}))),
+      h("p",{class:"muted small"},"Tel de kaarsen en mijtertjes als alles klaarstaat. C mag je zelf kiezen; de Pietentelefoon wordt er automatisch omheen gebouwd. Schrijf de volgorde met de UV-pen in de schoen."),
+      h("h3",{},"Tijd en straf"),
+      h("div",{class:"grid2"},
+        h("label",{},"Minuten",h("input",{type:"number",id:"set-dur",min:"5",max:"180",value:val(a.durationMin,D.durationMin)})),
+        h("label",{},"Straf foute code",h("input",{type:"number",id:"set-wp",min:"0",max:"30",value:val(a.wrongPenaltyMin,D.wrongPenaltyMin)})),
+        h("label",{},"Straf per hint",h("input",{type:"number",id:"set-hp",min:"0",max:"30",value:val(a.hintPenaltyMin,D.hintPenaltyMin)})),
+        h("label",{},"Max. hints",h("input",{type:"number",id:"set-maxh",min:"0",max:"20",value:val(a.maxHints,D.maxHints)}))),
+      h("h3",{},"Rollen"),
+      h("p",{class:"muted small"},"Wie krijgt welke envelop? Iemand mag meerdere rollen hebben. Zorg dat elke rol bij iemand ligt."),
+      h("table",{class:"t"},
+        h("tr",{},h("td",{}),PLAYERS.map(p=>h("td",{class:"small",style:"text-align:center;font-weight:700"},p))),
+        Object.entries(ROLES).map(([r,R])=>h("tr",{},h("td",{class:"small"},`${R.t} (${R.d})`),
+          PLAYERS.map(p=>h("td",{style:"text-align:center"},h("input",{type:"checkbox",id:`role-${KEY(p)}-${r}`,checked:arr(a.roles?.[KEY(p)]).includes(r)})))))),
+      h("label",{},"Saboteur (geheim)",h("select",{id:"set-sab"},h("option",{value:""},"Geen saboteur"),
+        PLAYERS.map(p=>h("option",{value:KEY(p),selected:a.saboteur===KEY(p)},p)))),
+      h("h3",{},"Teksten"),
+      ta("txt-gedicht","Gedicht (Gedichtlezer, cijfer A)",val(a.gedicht,D.gedicht),12,"De eerste letters van de regels vormen TEL DE KAARSEN."),
+      ta("txt-raadsel","Raadsel (Dialectkenner)",val(a.raadsel,D.raadsel),6,"Zet dit in het Zösters. Het antwoord is het nummer van het azijnflesje."),
+      h("label",{},"Nummer van het azijnflesje (antwoord op het raadsel)",h("input",{type:"text",id:"set-flesje",inputmode:"numeric",maxlength:"1",value:val(a.flesje,D.flesje)})),
+      ta("txt-ketel","Opdrachtkaart van de ketel",val(a.ketelkaart,D.ketelkaart),6,"De kleurentabel wordt automatisch gemaakt: roze = cijfer B."),
+      ta("txt-intro","Brief van de Sint (intro op tv)",val(a.intro,D.intro),10,"{min} wordt vervangen door het aantal minuten."),
+      ta("txt-straf","Tekst als de tijd om is",val(a.straf,D.straf),3),
+      h("h3",{},"Hints"),
+      h("p",{class:"muted small"},"Eén hint per regel, van klein naar groot."),
+      PUZZLES.map(([k,nm])=>ta(`hint-${k}`,nm,(a.hints?.[k]?arr(a.hints[k]):D.hints[k]).join("\n"),2)),
+      h("h3",{},"Het Grote Boek (na de juiste code)"),
+      PEOPLE.map(p=>ta(`ord-${KEY(p)}`,`Over ${p}`,val(a.oordelen?.[KEY(p)],D.oordelen[KEY(p)]),2)),
+      ta("txt-waar","Waar liggen de pakjes?",val(a.waar,D.waar),2),
+      h("button",{class:"btn",onclick:saveSettings},"Opslaan en enveloppen maken")));
+  return h("div",{class:"panel"},f);
+}
+function readSettings(){
+  const g=id=>document.getElementById(id), t=id=>g(id).value.trim(), n=(id,min,max)=>Math.min(max,Math.max(min,parseInt(g(id).value,10)||0));
+  const digits={A:t("set-A"),B:t("set-B"),C:t("set-C"),D:t("set-D")};
+  const order=t("set-order").toUpperCase();
+  for (const [k,d] of Object.entries(digits)) if (!/^\d$/.test(d)) throw new Error(`Vul bij ${k} één cijfer in.`);
+  if (order.length!==4 || [...order].sort().join("")!=="ABCD") throw new Error("De volgorde moet de letters A, B, C en D elk één keer bevatten, bijv. BDAC.");
+  if (!/^[1-3]$/.test(t("set-flesje"))) throw new Error("Het flesje is 1, 2 of 3.");
+  const roles={}; for (const p of PLAYERS){ roles[KEY(p)]=Object.keys(ROLES).filter(r=>g(`role-${KEY(p)}-${r}`).checked); }
+  const missing=Object.keys(ROLES).filter(r=>!Object.values(roles).some(x=>x.includes(r)));
+  if (missing.length) throw new Error("Nog niemand heeft deze rol: "+missing.map(r=>ROLES[r].t).join(", "));
+  return { digits, order, durationMin:n("set-dur",5,180), wrongPenaltyMin:n("set-wp",0,30), hintPenaltyMin:n("set-hp",0,30), maxHints:n("set-maxh",0,20),
+    roles, saboteur:g("set-sab").value, gedicht:g("txt-gedicht").value, raadsel:g("txt-raadsel").value, flesje:t("set-flesje"),
+    ketelkaart:g("txt-ketel").value, intro:g("txt-intro").value, straf:t("txt-straf"), waar:t("txt-waar"),
+    hints:Object.fromEntries(PUZZLES.map(([k])=>[k,lines(g(`hint-${k}`).value)])),
+    oordelen:Object.fromEntries(PEOPLE.map(p=>[KEY(p),t(`ord-${KEY(p)}`)])), savedAt:now() };
+}
+/* Maakt per speler de inhoud van de envelop. Alleen die speler kan zijn envelop lezen (databaseregels). */
+function buildSecrets(a){
+  const r=rng(a.savedAt|0);
+  // kleurentabel voor de ketel: roze = B, de rest zijn afleiders
+  const pool=[3,1,6,5,2,9,4,7,0,8].map(String).filter(d=>d!==a.digits.B);
+  const kleuren=[["Groen",pool[0]],["Geel",pool[1]],["Paars",pool[2]],["Roze",a.digits.B]];
+  // Pietentelefoon: symbool → cijfer, het doel-symbool hoort bij C
+  const syms=shuffle(SYMBOLS,r), all=syms.map((s,i)=>({s,d:String(i)}));
+  const target=all.find(g=>g.d===a.digits.C).s, grid=shuffle(all,r);
+  const row=shuffle([target,...shuffle(SYMBOLS.filter(s=>s!==target),r).slice(0,4)],r).map(s=>({s,t:s===target}));
+  const regels={title:"Zo werkt het",sub:"Lees dit eerst",
+    body:`Jij hebt informatie die de anderen niet hebben. Je mag vertellen wat er in je envelop staat, maar je mag je scherm niet laten zien.\n\nVind samen vier cijfers: A, B, C en D. Zet ze in de goede volgorde en voer de code in.\n\nFoute code: −${a.wrongPenaltyMin} min. Hulppiet: −${a.hintPenaltyMin} min (max. ${a.maxHints}).`};
+  const card={
+    gedicht:{title:"De Gedichtlezer",sub:"Cijfer A",body:a.gedicht,foot:"Lees het gedicht hardop voor. Je mag het niet laten zien."},
+    dialect:{title:"De Dialectkenner",sub:"Helpt bij cijfer B",body:a.raadsel,foot:"Het antwoord is het nummer van het flesje dat in de ketel moet. Vertel het aan de Ketelmeester."},
+    ketel:{title:"De Ketelmeester",sub:"Cijfer B",body:a.ketelkaart+"\n\nDe drie flesjes zitten in de schoen. Welk flesje? Dat weet de Dialectkenner.",table:kleuren},
+    code:{title:"De Codekenner",sub:"Cijfer C",body:"Dit is de geheime codetabel van de Pieten. De Beschrijver ziet één symbool dat telt. Laat je beschrijven welk symbool het is en zoek het cijfer op.",grid,foot:"Let op: sommige symbolen lijken heel erg op elkaar."},
+    beschrijver:{title:"De Beschrijver",sub:"Cijfer C",body:"Alleen het symbool in de rode cirkel telt. Beschrijf het aan de Codekenner. Je mag het niet laten zien en niet tekenen.",row},
+    speurneus:{title:"De Speurneus",sub:"Cijfer D",body:"In de kamer zijn mijtertjes verstopt. Jij weet als enige: alleen de RODE tellen mee. Het aantal rode mijtertjes is cijfer D.\n\nVertel het pas als iemand erom vraagt."},
+  };
+  const out={};
+  for (const p of PLAYERS){
+    const k=KEY(p), cards=[regels, ...(a.roles[k]||[]).map(r=>card[r])];
+    if (a.saboteur===k) cards.push({title:"Jij bent de Saboteur 🤫",sub:"Strikt geheim",sab:true,
+      body:"Zorg ongemerkt voor vertraging. Geef één keer een verkeerd cijfer door, stuur iemand de verkeerde kant op, of twijfel hardop aan een goed antwoord.\n\nWord niet betrapt: na afloop raadt iedereen wie de saboteur was."});
+    out[k]={cards};
+  }
+  return out;
+}
+async function saveSettings(){
+  let a; try{ a=readSettings(); }catch(e){ toast(e.message); return; }
+  const cfg={wrongPenaltyMin:a.wrongPenaltyMin,hintPenaltyMin:a.hintPenaltyMin,maxHints:a.maxHints};
+  const upd={"spel/admin":a,"spel/secret":buildSecrets(a),"spel/state/cfg":cfg};
+  if (!G.state) Object.assign(upd,Object.fromEntries(Object.entries(freshState(a,false)).filter(([k])=>k!=="cfg").map(([k,v])=>["spel/state/"+k,v])));
+  else if (G.state.phase!=="spel" && G.state.phase!=="opgelost") upd["spel/state/durationMs"]=a.durationMin*60000;
+  try{ await update(ref(db),upd); toast("Opgeslagen. Enveloppen zijn klaar."); }catch(e){ fail(e); }
+}
+function freshState(a,open){
+  return {open:!!open, phase:"lobby", durationMs:a.durationMin*60000, penaltyMs:0, pausedTotal:0, wrong:0, hintsUsed:0,
+    cfg:{wrongPenaltyMin:a.wrongPenaltyMin,hintPenaltyMin:a.hintPenaltyMin,maxHints:a.maxHints}};
+}
+function toggleOpen(){
+  if (!G.state) return set(ref(db,"spel/state"),freshState(G.admin||DEFAULTS,true)).catch(fail);
+  update(ref(db,"spel/state"),{open:!G.state.open}).catch(fail);
+}
+function setPhase(p){ update(ref(db,"spel/state"),{phase:p,scene:null,open:true}).catch(fail); }
+function startClock(){
+  const a=G.admin;
+  update(ref(db,"spel/state"),{phase:"spel",open:true,startedAt:now(),pausedAt:null,pausedTotal:0,penaltyMs:0,wrong:0,hintsUsed:0,hintsGiven:null,
+    durationMs:a.durationMin*60000,scene:null,lastAttempt:null,solvedAt:null,reveal:null,saboteur:null}).catch(fail);
+}
+function togglePause(){
+  const s=G.state;
+  if (s.pausedAt) update(ref(db,"spel/state"),{pausedAt:null,pausedTotal:(s.pausedTotal||0)+(now()-s.pausedAt)}).catch(fail);
+  else update(ref(db,"spel/state"),{pausedAt:now()}).catch(fail);
+}
+function adjust(ms){ runTransaction(ref(db,"spel/state/penaltyMs"),p=>(p||0)+ms).catch(fail); }
+function scene(type,text){ update(ref(db,"spel/state"),{scene:{type,text,at:now()}}).catch(fail); }
+async function resetGame(){
+  try{
+    await update(ref(db),{"spel/attempts":null,"spel/hintreq":null,"spel/state":freshState(G.admin||DEFAULTS,G.state?.open)});
+    toast("Spel staat weer klaar");
+  }catch(e){ fail(e); }
+}
+
+/* ---------- de Sint controleert (draait op elk scherm van Kevin: tv én telefoon) ---------- */
+async function checkAttempt(id,x){
+  if (x.result || !G.admin) return;
+  const s=G.state, a=G.admin;
+  let reason=null, ok=false;
+  if (!s || s.phase!=="spel") reason="Het spel is nog niet begonnen.";
+  else if (s.pausedAt) reason="Het spel staat op pauze.";
+  else ok = x.code===expectedCode(a);
+  const res={ok, at:now(), penalty:(!ok&&!reason)?a.wrongPenaltyMin:0}; if (reason) res.reason=reason;
+  const tx=await runTransaction(ref(db,`spel/attempts/${id}/result`),cur=>cur===null?res:undefined);
+  if (!tx.committed || reason) return;
+  const la={by:x.by,code:x.code,ok,at:now()};
+  if (ok) await update(ref(db,"spel/state"),{phase:"opgelost",solvedAt:now(),scene:null,lastAttempt:la,reveal:{waar:a.waar,oordelen:a.oordelen}});
+  else await runTransaction(ref(db,"spel/state"),st=>{ if(st){ st.penaltyMs=(st.penaltyMs||0)+a.wrongPenaltyMin*60000; st.wrong=(st.wrong||0)+1; st.lastAttempt=la; } return st; });
+}
+async function checkHint(id,x){
+  if (x.result || !G.admin) return;
+  const s=G.state, a=G.admin;
+  let text, penalty=0;
+  if (!s || s.phase!=="spel") text="De Hulppiet slaapt nog: het spel is nog niet begonnen.";
+  else if ((s.hintsUsed||0)>=a.maxHints) text="De Hulppiet is op! Alle hints zijn gebruikt.";
+  else { const i=s.hintsGiven?.[x.puzzle]||0, list=arr(a.hints?.[x.puzzle]);
+    if (i>=list.length) text="Voor deze opdracht heeft de Hulppiet niets meer te fluisteren.";
+    else { text=list[i]; penalty=a.hintPenaltyMin; } }
+  const tx=await runTransaction(ref(db,`spel/hintreq/${id}/result`),cur=>cur===null?{text,penalty,at:now()}:undefined);
+  if (!tx.committed || !penalty) return;
+  await runTransaction(ref(db,"spel/state"),st=>{ if(st){
+    st.penaltyMs=(st.penaltyMs||0)+penalty*60000; st.hintsUsed=(st.hintsUsed||0)+1;
+    st.hintsGiven={...(st.hintsGiven||{}),[x.puzzle]:((st.hintsGiven||{})[x.puzzle]||0)+1};
+    st.scene={type:"hint",text,by:x.by,at:now()}; } return st; });
+}
+function sweep(){ // alles wat nog niet gecontroleerd is, alsnog controleren
+  if (G.me!==LEIDER || !G.admin || !G.stateLoaded) return;
+  for (const [id,x] of Object.entries(G.attempts)) if(!x.result) checkAttempt(id,x).catch(console.error);
+  for (const [id,x] of Object.entries(G.hints)) if(!x.result) checkHint(id,x).catch(console.error);
+}
+
+/* ---------- klok & effecten ---------- */
+let lastSlide=null, lastScene=null;
+function tick(fromRender){
+  const s=G.state; const rem=remaining();
+  for (const el of document.querySelectorAll("[data-clock]")){
+    el.textContent=fmt(rem);
+    el.classList.toggle("over",rem<=0); el.classList.toggle("low",rem>0&&rem<=60000&&s?.phase==="spel");
+  }
+  if (!TV || !G.tvOn || !s || fromRender) return;
+  // geluid en herteken-momenten op de tv
+  const running=s.phase==="spel"&&!s.pausedAt, secs=Math.ceil(rem/1000);
+  if (running && secs!==G.lastSecs && secs>0 && secs<=60) SND.tick();
+  if (running && rem<=0 && G.timeUpFor!==s.startedAt){ G.timeUpFor=s.startedAt; SND.gong(); render(); }
+  G.lastSecs=secs;
+  const sc=activeScene(); const scKey=sc?sc.at:null;
+  if (scKey!==lastScene){ lastScene=scKey; render(); }
+  if (G.flashUntil && now()>G.flashUntil){ G.flashUntil=0; render(); }
+  if (s.phase==="opgelost"){ const sl=Math.floor((now()-(s.solvedAt||0)-7000)/9000); if(sl!==lastSlide){ lastSlide=sl; render(); } }
+}
+setInterval(()=>tick(false),250);
+function onStateForTV(prev){
+  const s=G.state; if (!TV || !s) return;
+  const la=s.lastAttempt;
+  if (!G.tvOn){ G.seenAttemptAt=la?.at||0; G.seenSceneAt=s.scene?.at||0; return; }
+  if (la && la.at>G.seenAttemptAt){ G.seenAttemptAt=la.at; if(!la.ok){ G.flashUntil=now()+2600; SND.buzz(); } }
+  if (s.scene && s.scene.at>G.seenSceneAt){ G.seenSceneAt=s.scene.at; s.scene.type==="ketel"?SND.bubble():SND.chime(); }
+  if (s.phase==="opgelost" && prev && prev.phase!=="opgelost") SND.fanfare();
+}
+
+/* ---------- opstarten ---------- */
+let app, auth, db;
+const subs=[];
+function stop(){ subs.forEach(u=>u()); subs.length=0; }
+function listen(){
+  stop();
+  subs.push(onValue(ref(db,".info/serverTimeOffset"),s=>{G.offset=s.val()||0;}));
+  subs.push(onValue(ref(db,"spel/state"),s=>{ const prev=G.state; G.state=s.val(); G.stateLoaded=true; onStateForTV(prev); render(); sweep(); },fail));
+  subs.push(onValue(ref(db,"spel/attempts"),s=>{G.attempts=s.val()||{}; render(); sweep();},fail));
+  subs.push(onValue(ref(db,"spel/hintreq"),s=>{G.hints=s.val()||{}; render(); sweep();},fail));
+  subs.push(onValue(ref(db,"spel/presence"),s=>{G.presence=s.val()||{}; render();},()=>{}));
+  if (G.me===LEIDER){
+    subs.push(onValue(ref(db,"spel/admin"),s=>{G.admin=s.val(); G.adminLoaded=true; render(); sweep();},fail));
+  } else {
+    subs.push(onValue(ref(db,`spel/secret/${KEY(G.me)}`),s=>{G.secret=s.val(); render();},()=>{}));
+    // aanwezigheid, zodat de tv laat zien wie er meedoet
+    const pr=ref(db,`spel/presence/${KEY(G.me)}`);
+    subs.push(onValue(ref(db,".info/connected"),c=>{ if(c.val()&&G.state?.open){ onDisconnect(pr).remove(); set(pr,{at:Date.now()}).catch(()=>{}); } }));
+  }
+}
+/* Inloggen via link: spel.html?tv#kevin-code */
+async function loginFromHash(){
+  const m=decodeURIComponent(location.hash.slice(1)).match(/^([a-z]+)[-:](.+)$/i);
+  if (!m) return;
+  const name=PEOPLE.find(p=>KEY(p)===m[1].toLowerCase()); if(!name) return;
+  history.replaceState(null,"",location.pathname+location.search);
+  try{ await signInWithEmailAndPassword(auth,KEY(name)+DOMAIN,m[2]); }catch(e){ console.error(e); G.loginErr="Inloggen via de link lukte niet."; render(); }
+}
+
+render();
+app=initializeApp(firebaseConfig); auth=getAuth(app); db=getDatabase(app);
+setPersistence(auth,browserLocalPersistence).catch(()=>{});
+loginFromHash();
+onAuthStateChanged(auth,u=>{
+  G.authReady=true;
+  const n = u?.email ? PEOPLE.find(p=>KEY(p)+DOMAIN===u.email.toLowerCase()) : null;
+  if (n!==G.me){ G.me=n; G.state=null; G.stateLoaded=false; G.admin=null; G.adminLoaded=false; G.secret=null; if(n) listen(); else stop(); }
+  render();
+});
+// spelers die het spel openen terwijl het al open staat: aanwezigheid opnieuw zetten
+let wasOpen=false;
+setInterval(()=>{ if(G.me && G.me!==LEIDER && !TV){ const o=!!G.state?.open; if(o&&!wasOpen){ const pr=ref(db,`spel/presence/${KEY(G.me)}`); onDisconnect(pr).remove(); set(pr,{at:Date.now()}).catch(()=>{}); } wasOpen=o; } },2000);
+</script>
+</body>
+</html>
