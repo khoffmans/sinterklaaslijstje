@@ -97,6 +97,11 @@ textarea{min-height:72px;resize:vertical}
 .secret{font-size:13px;color:var(--muted)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:10}
 .foot{text-align:center;font-size:12px;padding-top:24px}
+.finale{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.finale canvas{display:block;width:100%;height:auto;aspect-ratio:10/7;max-width:100%}
+.finale-text{padding:20px 20px 24px;display:flex;flex-direction:column;gap:6px;text-align:center}
+.finale-text h2{font-size:clamp(22px,5.5vw,30px)}
+.finale-text p{margin:0;color:var(--muted)}
 .foot a{color:var(--muted);text-decoration:none}
 .foot a:hover{text-decoration:underline}
 @media (max-width:420px){.item-main{grid-template-columns:72px 1fr}.thumb{width:72px;height:72px}}
@@ -115,6 +120,10 @@ textarea{min-height:72px;resize:vertical}
 <div class="toast" id="toast" hidden></div>
 
 <script type="module">
+/* Na pakjesavond op true: de lijstjes verdwijnen en iedereen ziet de groet van Sint.
+   Volgend jaar weer op false zetten. */
+const AFGELOPEN = true;
+
 /* ===== Firebase-instellingen: plak hier de config uit de Firebase-console ===== */
 const firebaseConfig = {
   apiKey: "AIzaSyCUdclcx5ogsNoXeSGMDcWqwty4G_01o8U",
@@ -187,6 +196,7 @@ function render(){
   const focusId=document.activeElement?.id;
   S.clearForm=false; lastKey=key;
   v.replaceChildren();
+  if (AFGELOPEN){ renderFinale(v); return; }
   if (!firebaseConfig.apiKey){ v.append(h("div",{class:"banner"},"Firebase is nog niet ingesteld. Plak de firebaseConfig bovenin index.html.")); return; }
   if (!S.ready) v.append(h("div",{class:"empty"},"Lijstjes laden…"));
   else if (!S.me) S.login ? renderLogin(v) : renderPicker(v);
@@ -377,6 +387,169 @@ function addNote(who,it,text){
 }
 function fail(e){ console.error(e); toast(String(e).includes("permission")?"Dat mag niet met dit account.":"Opslaan lukte niet. Probeer het zo nog eens."); }
 
+/* ---------- afsluiting: Sint op het strand van Ibiza ---------- */
+function renderFinale(v){
+  const cv=h("canvas",{width:"800",height:"560",role:"img","aria-label":"Sinterklaas ligt in zijn rode mantel met mijter en zonnebril op een handdoek op het strand van Ibiza, naast een palmboom, met een cocktail en zijn staf in het zand."});
+  v.append(h("section",{class:"finale"}, cv,
+    h("div",{class:"finale-text"},
+      h("h2",{},"Dank voor je lijstje en veel plezier met de cadeaus!"),
+      h("p",{},"Groetjes uit Ibiza, Sint 🌴"))));
+  startBeach(cv);
+}
+let beachRaf=0;
+function startBeach(cv){
+  cancelAnimationFrame(beachRaf);
+  const dpr=Math.min(2,window.devicePixelRatio||1), W=800, H=560;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const c=cv.getContext("2d"); c.scale(dpr,dpr);
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const HOR=250, SAND=345;
+  const ell=(x,y,rx,ry,fill,rot=0)=>{c.beginPath();c.ellipse(x,y,rx,ry,rot,0,Math.PI*2);c.fillStyle=fill;c.fill();};
+  const RED="#c8261c", DARKRED="#8f1610", GOLD="#e8b631", SKIN="#f3c9a2", WHITE="#fbf8f2";
+
+  function sky(t){
+    const g=c.createLinearGradient(0,0,0,HOR);
+    g.addColorStop(0,"#3a9bd9"); g.addColorStop(.65,"#8fd0f0"); g.addColorStop(1,"#ffd9a0");
+    c.fillStyle=g; c.fillRect(0,0,W,HOR);
+    const pulse=1+Math.sin(t/900)*.04;                       // zon
+    const sg=c.createRadialGradient(640,105,10,640,105,110*pulse);
+    sg.addColorStop(0,"rgba(255,236,150,1)"); sg.addColorStop(.45,"rgba(255,214,90,.9)"); sg.addColorStop(1,"rgba(255,214,90,0)");
+    c.fillStyle=sg; c.beginPath(); c.arc(640,105,110*pulse,0,Math.PI*2); c.fill();
+    ell(640,105,46,46,"#ffd84d");
+    for (const [x0,y,s] of [[120,70,1],[420,45,.8],[300,120,.6]]){   // wolkjes
+      const x=((x0+t*.012*s)%(W+200))-100;
+      c.globalAlpha=.9; ell(x,y,38*s,16*s,"#fff"); ell(x+26*s,y-10*s,28*s,18*s,"#fff"); ell(x-28*s,y-4*s,24*s,13*s,"#fff"); c.globalAlpha=1;
+    }
+    const gx=((t*.06)%(W+160))-80, gy=150+Math.sin(t/600)*8, flap=Math.sin(t/120)*6;   // meeuw
+    c.strokeStyle="#4a4a4a"; c.lineWidth=2.5; c.lineCap="round";
+    c.beginPath(); c.moveTo(gx-14,gy-flap); c.quadraticCurveTo(gx-7,gy-8,gx,gy); c.quadraticCurveTo(gx+7,gy-8,gx+14,gy-flap); c.stroke();
+  }
+  function sea(t){
+    const g=c.createLinearGradient(0,HOR,0,SAND);
+    g.addColorStop(0,"#1b7fb8"); g.addColorStop(1,"#3fc0cf");
+    c.fillStyle=g; c.fillRect(0,HOR,W,SAND-HOR+10);
+    c.strokeStyle="rgba(255,255,255,.55)"; c.lineWidth=2;
+    for (let row=0;row<4;row++){
+      const y=HOR+16+row*20;
+      c.beginPath();
+      for (let x=0;x<=W;x+=8){ const yy=y+Math.sin(x/38+t/700+row)*2.5; x?c.lineTo(x,yy):c.moveTo(x,yy); }
+      c.stroke();
+    }
+    c.fillStyle="rgba(255,240,180,.8)";                     // glinstering
+    for (let i=0;i<10;i++){ const x=520+((i*53+t*.02)%220), y=HOR+10+(i*17)%60; if (Math.sin(t/200+i)>.6) c.fillRect(x,y,8,2); }
+    c.beginPath(); c.moveTo(0,SAND);                       // schuimrand
+    for (let x=0;x<=W;x+=10) c.lineTo(x,SAND-4+Math.sin(x/30+t/500)*4);
+    c.lineTo(W,SAND+12); c.lineTo(0,SAND+12); c.closePath(); c.fillStyle="rgba(255,255,255,.85)"; c.fill();
+  }
+  function sand(){
+    const g=c.createLinearGradient(0,SAND,0,H);
+    g.addColorStop(0,"#f3dca6"); g.addColorStop(1,"#e6c27c");
+    c.fillStyle=g; c.beginPath(); c.moveTo(0,SAND+6);
+    for (let x=0;x<=W;x+=10) c.lineTo(x,SAND+6+Math.sin(x/90)*3);
+    c.lineTo(W,H); c.lineTo(0,H); c.closePath(); c.fill();
+    c.fillStyle="rgba(180,140,70,.35)";
+    for (let i=0;i<70;i++){ c.fillRect((i*137)%W, SAND+20+(i*71)%(H-SAND-20), 2,2); }
+  }
+  function palm(t){
+    const sway=Math.sin(t/1400)*.05;
+    c.save(); c.translate(105,495);
+    c.strokeStyle="#9a6a3a"; c.lineWidth=22; c.lineCap="round";
+    c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(10,-160,70+sway*200,-300); c.stroke();
+    c.strokeStyle="rgba(90,55,25,.45)"; c.lineWidth=3;
+    for (let i=1;i<12;i++){ const k=i/12, x=k*k*70+ k*20*(1-k)+sway*200*k*k, y=-300*k; c.beginPath(); c.moveTo(x-9,y+4); c.lineTo(x+9,y-2); c.stroke(); }
+    c.translate(70+sway*200,-300);
+    for (let i=0;i<7;i++){
+      const a=-Math.PI+i*(Math.PI/6)+Math.sin(t/900+i)*.06+sway;
+      c.save(); c.rotate(a);
+      c.fillStyle=i%2?"#2f8a3e":"#3fa34d";
+      c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(70,-30,140,18); c.quadraticCurveTo(70,0,0,8); c.fill();
+      c.restore();
+    }
+    ell(-6,8,10,10,"#6b4423"); ell(8,12,10,10,"#7a4f2a");
+    c.restore();
+  }
+  function towel(){
+    c.save(); c.translate(300,385);
+    c.beginPath(); c.moveTo(0,20); c.lineTo(430,0); c.lineTo(450,110); c.lineTo(10,125); c.closePath();
+    c.fillStyle="#fff"; c.fill(); c.clip();
+    c.fillStyle="#1f8fd1";
+    for (let i=-2;i<12;i++){ c.beginPath(); c.moveTo(i*44,-10); c.lineTo(i*44+22,-10); c.lineTo(i*44+42,140); c.lineTo(i*44+20,140); c.fill(); }
+    c.restore();
+  }
+  function staff(){
+    c.strokeStyle=GOLD; c.lineWidth=7; c.lineCap="round";
+    c.beginPath(); c.moveTo(262,470); c.lineTo(250,205); c.stroke();
+    c.beginPath(); c.arc(268,200,18,Math.PI,Math.PI*2.25); c.stroke();
+    ell(262,470,14,4,"rgba(120,90,40,.35)");
+  }
+  function cocktail(t){
+    c.save(); c.translate(312,505);
+    ell(0,6,22,5,"rgba(120,90,40,.3)");
+    c.fillStyle="rgba(255,255,255,.7)"; c.beginPath(); c.moveTo(-22,-46); c.lineTo(22,-46); c.lineTo(3,-12); c.lineTo(-3,-12); c.fill();
+    c.fillStyle="#ff7a59"; c.beginPath(); c.moveTo(-17,-40); c.lineTo(17,-40); c.lineTo(2,-15); c.lineTo(-2,-15); c.fill();
+    c.strokeStyle="rgba(255,255,255,.8)"; c.lineWidth=3; c.beginPath(); c.moveTo(0,-12); c.lineTo(0,2); c.moveTo(-12,4); c.lineTo(12,4); c.stroke();
+    c.strokeStyle="#2b9a5a"; c.lineWidth=2; c.beginPath(); c.moveTo(8,-42); c.lineTo(20,-70); c.stroke();
+    c.save(); c.translate(-4,-46); c.rotate(-.35+Math.sin(t/700)*.08);           // parasolletje
+    c.strokeStyle="#7a5a3a"; c.lineWidth=1.5; c.beginPath(); c.moveTo(0,0); c.lineTo(0,-28); c.stroke();
+    c.fillStyle="#f2c230"; c.beginPath(); c.moveTo(-16,-24); c.quadraticCurveTo(0,-42,16,-24); c.closePath(); c.fill();
+    c.restore();
+    ell(-14,-44,6,6,"#ffcf3f");
+    c.restore();
+  }
+  function sint(t){
+    const b=still?0:Math.sin(t/900);                         // ademhaling
+    ell(520,470,150,10,"rgba(60,80,120,.12)");               // schaduw
+    // witte albe en rode schoenen aan het voeteneinde
+    ell(655,442,48,24,WHITE); ell(698,432,16,11,RED,-.3); ell(700,452,16,11,RED,.2);
+    // rode mantel (lichaam)
+    c.fillStyle=RED; c.beginPath();
+    c.moveTo(385,430); c.quadraticCurveTo(400,382+b*-1.5,470,372-b*3); c.quadraticCurveTo(560,368-b*2,640,410);
+    c.quadraticCurveTo(650,450,610,462); c.lineTo(400,466); c.quadraticCurveTo(375,458,385,430); c.fill();
+    c.strokeStyle=GOLD; c.lineWidth=5;                       // gouden zoom
+    c.beginPath(); c.moveTo(400,462); c.lineTo(612,460); c.stroke();
+    c.beginPath(); c.moveTo(470,374-b*3); c.quadraticCurveTo(520,420,610,460); c.stroke();
+    // arm met witte handschoen op de buik
+    c.fillStyle=DARKRED; c.beginPath(); c.moveTo(420,402); c.quadraticCurveTo(470,380-b*2,520,392-b*2); c.lineTo(518,410-b*2); c.quadraticCurveTo(470,404,424,422); c.fill();
+    ell(528,398-b*2,13,11,WHITE);
+    // hoofd
+    ell(370,406,30,29,SKIN);
+    ell(352,420,8,6,"#f0a98a");                              // blos
+    // baard waait naar de borst
+    c.fillStyle=WHITE; c.beginPath();
+    c.moveTo(375,388); c.quadraticCurveTo(440,380-b*2,452,410); c.quadraticCurveTo(445,445,395,438); c.quadraticCurveTo(372,430,378,405); c.fill();
+    ell(386,402,14,7,WHITE,-.4);                             // snor
+    // zonnebril
+    c.fillStyle="#1d1d22"; c.beginPath(); c.roundRect(350,386,14,11,4); c.roundRect(368,382,14,11,4); c.fill();
+    c.strokeStyle="#1d1d22"; c.lineWidth=2; c.beginPath(); c.moveTo(364,390); c.lineTo(368,387); c.stroke();
+    c.fillStyle="rgba(255,255,255,.5)"; c.fillRect(353,388,4,2); c.fillRect(371,384,4,2);
+    // mijter, schuin onder het hoofd door
+    c.save(); c.translate(346,392); c.rotate(-1.15+b*.02);
+    c.fillStyle=RED; c.beginPath(); c.moveTo(-24,0); c.lineTo(-20,-46); c.quadraticCurveTo(0,-74,20,-46); c.lineTo(24,0); c.closePath(); c.fill();
+    c.strokeStyle=GOLD; c.lineWidth=4; c.stroke();
+    c.fillStyle=GOLD; c.fillRect(-3,-46,6,30); c.fillRect(-11,-36,22,6);
+    c.fillStyle=WHITE; c.fillRect(-25,-4,50,7);
+    c.restore();
+    // zzz
+    if (!still){ c.fillStyle="rgba(40,60,90,.75)"; c.font="600 18px Figtree, system-ui, sans-serif";
+      for (let i=0;i<3;i++){ const p=((t/1600)+i/3)%1; c.globalAlpha=1-p; c.font=`600 ${14+p*14}px Figtree, system-ui, sans-serif`; c.fillText("z",400+p*40+i*4,365-p*70); }
+      c.globalAlpha=1; }
+  }
+  function sign(){
+    c.fillStyle="#8a5a2b"; c.fillRect(748,365,8,110);
+    c.save(); c.translate(752,362); c.rotate(-.06);
+    c.fillStyle="#b9824a"; c.beginPath(); c.roundRect(-46,-26,92,34,6); c.fill();
+    c.fillStyle="#fff7e6"; c.font="700 20px Figtree, system-ui, sans-serif"; c.textAlign="center"; c.fillText("IBIZA",0,-2);
+    c.restore(); c.textAlign="start";
+  }
+  function frame(t){
+    if (!cv.isConnected) return;
+    c.clearRect(0,0,W,H);
+    sky(t); sea(t); sand(); palm(t); towel(); staff(); sign(); sint(t); cocktail(t);
+    if (!still) beachRaf=requestAnimationFrame(frame);
+  }
+  frame(performance.now());
+}
+
 /* ---------- opstarten ---------- */
 let app, auth, db;
 const subs=[];
@@ -390,7 +563,7 @@ function listenData(){
   }
 }
 render();
-if (firebaseConfig.apiKey){
+if (firebaseConfig.apiKey && !AFGELOPEN){
   app=initializeApp(firebaseConfig); auth=getAuth(app); db=getDatabase(app);
   setPersistence(auth,browserLocalPersistence).catch(()=>{});
   const fromLink=loginFromHash();
