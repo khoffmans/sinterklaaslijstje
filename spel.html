@@ -172,18 +172,23 @@ const TV = new URLSearchParams(location.search).has("tv");
 
 const ROLES = {
   gedicht:     {t:"De Gedichtlezer",  d:"A"},
-  dialect:     {t:"De Dialectkenner", d:"B"},
-  ketel:       {t:"De Ketelmeester",  d:"B"},
+  ballen:      {t:"De Ballenteller",  d:"B"},
   code:        {t:"De Codekenner",    d:"C"},
   beschrijver: {t:"De Beschrijver",   d:"C"},
-  speurneus:   {t:"De Speurneus",     d:"D"},
+  dialect:     {t:"De Dialectkenner", d:"D"},
+  archivaris:  {t:"De Archivaris",    d:"volgorde"},
 };
-const PUZZLES = [["start","De chocoladeletters"],["gedicht","Het gedicht (A)"],["ketel","De toverketel (B)"],
-  ["telefoon","De Pietentelefoon (C)"],["zoek","De zoektocht (D)"],["volgorde","De volgorde"]];
+const PUZZLES = [["gedicht","Het gedicht (A)"],["ballen","De kerstballen (B)"],
+  ["telefoon","De Pietentelefoon (C)"],["kaarsjes","De kaarsjes en de wijn (D)"],["volgorde","De volgorde"]];
 const SYMBOLS = ["★","☆","✦","✧","◆","◇","●","○","▲","△"];
+const VERSION = 2;   // versie 2: alleen puzzels met wat er in huis is (bomen, ballen, kaarsjes, wijn)
 
+/* Antwoorden bij de standaardinstellingen:
+   A = 7 kerstbomen · B = 65 kerstballen eerlijk over 7 bomen, rest 2 · C = 5 (Pietentelefoon)
+   D = 20 kaarsjes − 17 flessen wijn = 3 · volgorde BDAC → code 2375 */
 const DEFAULTS = {
-  digits:{A:"",B:"8",C:"",D:""}, order:"BDAC",
+  version:VERSION,
+  digits:{A:"7",B:"2",C:"5",D:"3"}, order:"BDAC",
   durationMin:45, wrongPenaltyMin:2, hintPenaltyMin:3, maxHints:3,
   intro:`Lieve allemaal,
 
@@ -193,44 +198,39 @@ Zonder het boek weet ik niet wie er dit jaar lief is geweest. En zonder boek: ge
 
 De code bestaat uit vier cijfers. Ieder van jullie heeft op zijn telefoon een envelop met informatie die alleen jij hebt. Je mag vertellen wat erin staat, maar je mag het niet laten zien.
 
-Begin bij de chocoladeletters. Jullie hebben {min} minuten.
+Open nu allemaal je envelop. Jullie hebben {min} minuten.
 
 Sinterklaas`,
   straf:"De tijd is om! Iedereen opent straks zijn eerste cadeau terwijl hij in rijm vertelt wat erin zit. Maar speel gerust door: het boek moet nog steeds open.",
   waar:"De pakjes liggen … (vul hier in waar je ze verstopt)",
   oordelen:Object.fromEntries(PEOPLE.map(p=>[KEY(p),`${p} was dit jaar heel lief… op een paar dinsdagen na. De Sint knijpt een oogje toe.`])),
-  roles:{freek:["gedicht"],kelly:["code"],annemiek:["beschrijver"],petra:["dialect","speurneus"],martin:["ketel"]},
+  roles:{freek:["gedicht"],kelly:["code"],annemiek:["beschrijver"],petra:["dialect"],martin:["ballen","archivaris"]},
   saboteur:"",
-  flesje:"2",
   gedicht:`Toen Sint dit jaar zijn boek verloor
 en Piet de code kwijt was, hoor,
 liep heel het Pietenhuis in paniek:
 "De pakjes blijven dicht, wat een tragiek!"
 Eén cijfer heeft de Sint bedacht,
-kijk goed, het is hier ingebracht.
-Alleen wie leest met scherpe blik,
-antwoordt straks heel snel en kwik.
-Rijmen kan de Sint als geen,
-soms zit de clou niet in het rijm alleen.
+bewaard in rijm, met zorg en acht.
+Of je nu leest van links naar rechts,
+met rijm alleen kom je nergens, echt.
 Elke regel heeft een begin,
 neem dat mee: daar zit het in.`,
-  raadsel:`Ik ben een getal.
-Neem het aantal handen van de Sint,
-tel er het aantal staven bij op
-en haal er het aantal mijters af.`,
-  ketelkaart:`Groen is de ketel, stil en koud,
-tot iemand het juiste flesje houdt.
-Giet het leeg, in één keer, vlot,
-en wacht tot de kleur niet meer verandert: dat is het slot.
-Maar kies je fout, dan kleurt hij mis,
-en raad je niet wat het cijfer is.`,
+  ballen:`In de keuken hangt het vol met kerstballen. Tel ze allemaal: elke bal telt.
+
+Verdeel ze daarna in gedachten eerlijk over net zoveel bomen als cijfer A. Elke boom krijgt evenveel ballen.
+
+Hoeveel ballen blijven er over? Dat is cijfer B.`,
+  raadsel:`Steek alle kaarsjes in de woonkamer aan en tel ze.
+Tel daarna de flessen wijn waaruit we vanavond mogen kiezen.
+Haal het tweede getal van het eerste af.
+Wat overblijft, is cijfer D.`,
   hints:{
-    start:["Kijk eens goed naar jullie chocoladeletters. Samen vormen ze een woord.","Het is iets waar je op pakjesavond iets in zet… bij de schoorsteen."],
-    gedicht:["Lees het gedicht niet alleen van links naar rechts, maar ook van boven naar beneden.","Pak van elke regel alleen de eerste letter."],
-    ketel:["Het raadsel van de Dialectkenner vertelt welk flesje je nodig hebt.","Giet het flesje in één keer leeg en wacht tot de kleur niet meer verandert."],
+    gedicht:["Lees het gedicht niet alleen van links naar rechts, maar ook van boven naar beneden.","Pak van elke regel de eerste letter. Ze staan buiten, op het verhoogde gedeelte bij de keuken."],
+    ballen:["De Ballenteller heeft cijfer A nodig. Vraag het aan de Gedichtlezer.","Het zijn er meer dan zestig. Deel door cijfer A en kijk wat er overblijft."],
     telefoon:["Beschrijver: noem niet alleen de vorm, maar ook of hij gevuld of open is.","Alleen het symbool in de rode cirkel telt."],
-    zoek:["Er hangen er ook een paar heel hoog… en een paar heel laag.","Vraag het eens aan de Speurneus: niet elke kleur telt mee."],
-    volgorde:["Niet alles is met gewone ogen te zien.","Schijn met het UV-lampje in de schoen."]
+    kaarsjes:["Er branden meer kaarsjes dan er flessen wijn zijn.","Kaarsjes min flessen wijn."],
+    volgorde:["De Archivaris weet de volgorde. Begin bij de laatste plek.","Leg eerst de laatste twee vast, dan valt de rest vanzelf op zijn plek."]
   }
 };
 
@@ -507,8 +507,8 @@ function renderLeider(v){
   w.append(h("header",{class:"row",style:"justify-content:space-between"},
     h("div",{},h("div",{class:"eyebrow"},"Geheim · alleen voor Kevin"),h("h1",{},"De Code van Sint")),
     h("div",{class:"row"},h("a",{href:"./",class:"link-btn"},"Lijstjes"),h("button",{class:"link-btn",onclick:()=>signOut(auth)},"Uitloggen"))));
-  if (!a) w.append(h("div",{class:"panel",style:"border-color:var(--goud)"},h("strong",{},"Eerst instellen"),
-    h("p",{class:"muted"},"Vul hieronder bij Instellingen de cijfers in en klik op Opslaan. Dan worden ook alle enveloppen gemaakt.")));
+  if (!a || a.version!==VERSION) w.append(h("div",{class:"panel",style:"border-color:var(--goud)"},h("strong",{},"Eerst instellen"),
+    h("p",{class:"muted"},"Controleer hieronder de instellingen en tik op Opslaan. Dan worden alle enveloppen gemaakt.")));
 
   // status
   w.append(h("div",{class:"panel"},
@@ -540,7 +540,6 @@ function renderLeider(v){
   // scènes
   w.append(h("div",{class:"panel"},h("h2",{},"Scènes op de tv"),
     h("div",{class:"row"},
-      h("button",{class:"btn gold",onclick:()=>scene("ketel","")},"🧪 Ketelscène"),
       h("button",{class:"btn ghost",onclick:()=>update(ref(db,"spel/state"),{scene:null}).catch(fail)},"Scène wissen")),
     h("label",{},"Bericht van de Sint",h("textarea",{id:"msg",placeholder:"Bijv. Ik zie dat iemand stiekem op zijn telefoon kijkt…"})),
     h("div",{class:"row"},h("button",{class:"btn",onclick:()=>{ const t=$("#msg").value.trim(); if(t){ scene("bericht",t); $("#msg").value=""; } }},"Toon op tv"))));
@@ -563,22 +562,24 @@ function renderLeider(v){
     h("div",{class:"row"},h("a",{class:"btn ghost",href:"spel.html?tv",target:"_blank"},"Open tv-scherm hier"))));
 
   // instellingen
-  w.append(G.adminLoaded ? settingsForm(a||DEFAULTS) : h("p",{class:"muted"},"Instellingen laden…"));
+  // oude instellingen (met ketel en flesjes) vervangen door de nieuwe; eigen teksten blijven bewaard
+  const base = a && a.version===VERSION ? a : {...DEFAULTS, ...(a?{oordelen:a.oordelen||DEFAULTS.oordelen,waar:a.waar||DEFAULTS.waar,saboteur:a.saboteur||"",intro:DEFAULTS.intro,straf:a.straf||DEFAULTS.straf}:{})};
+  w.append(G.adminLoaded ? settingsForm(base) : h("p",{class:"muted"},"Instellingen laden…"));
   v.append(w);
 }
 function settingsForm(a){
   const D=DEFAULTS, val=(x,d)=>x??d;
   const ta=(id,label,value,rows=4,help)=>h("label",{},label,h("textarea",{id,rows:String(rows)},value),help?h("span",{class:"muted small",style:"font-weight:400"},help):null);
-  const f=h("details",{id:"d-set",open:!G.admin},h("summary",{},"Instellingen en enveloppen"),
+  const f=h("details",{id:"d-set",open:!G.admin||G.admin.version!==VERSION},h("summary",{},"Instellingen en enveloppen"),
     h("div",{class:"stack",style:"margin-top:12px"},
       h("h3",{},"De code"),
       h("div",{class:"grid2"},
-        h("label",{},"A · kaarsen",h("input",{type:"text",id:"set-A",inputmode:"numeric",maxlength:"1",value:val(a.digits?.A,"")})),
-        h("label",{},"B · ketel (roze)",h("input",{type:"text",id:"set-B",inputmode:"numeric",maxlength:"1",value:val(a.digits?.B,D.digits.B)})),
+        h("label",{},"A · kerstbomen",h("input",{type:"text",id:"set-A",inputmode:"numeric",maxlength:"1",value:val(a.digits?.A,"")})),
+        h("label",{},"B · kerstballen",h("input",{type:"text",id:"set-B",inputmode:"numeric",maxlength:"1",value:val(a.digits?.B,D.digits.B)})),
         h("label",{},"C · Pietentelefoon",h("input",{type:"text",id:"set-C",inputmode:"numeric",maxlength:"1",value:val(a.digits?.C,"")})),
-        h("label",{},"D · rode mijtertjes",h("input",{type:"text",id:"set-D",inputmode:"numeric",maxlength:"1",value:val(a.digits?.D,"")})),
-        h("label",{},"Volgorde (UV)",h("input",{type:"text",id:"set-order",maxlength:"4",value:val(a.order,D.order)}))),
-      h("p",{class:"muted small"},"Tel de kaarsen en mijtertjes als alles klaarstaat. C mag je zelf kiezen; de Pietentelefoon wordt er automatisch omheen gebouwd. Schrijf de volgorde met de UV-pen in de schoen."),
+        h("label",{},"D · kaarsjes − wijn",h("input",{type:"text",id:"set-D",inputmode:"numeric",maxlength:"1",value:val(a.digits?.D,"")})),
+        h("label",{},"Volgorde",h("input",{type:"text",id:"set-order",maxlength:"4",value:val(a.order,D.order)}))),
+      h("p",{class:"muted small"},"A = aantal kerstbomen (7). B = wat overblijft als je de kerstballen eerlijk over A bomen verdeelt (65 over 7 → 2). C kies je zelf; de Pietentelefoon wordt eromheen gebouwd. D = kaarsjes min flessen wijn (20 − 17 = 3). De Archivaris krijgt automatisch aanwijzingen voor de volgorde."),
       h("h3",{},"Tijd en straf"),
       h("div",{class:"grid2"},
         h("label",{},"Minuten",h("input",{type:"number",id:"set-dur",min:"5",max:"180",value:val(a.durationMin,D.durationMin)})),
@@ -594,10 +595,9 @@ function settingsForm(a){
       h("label",{},"Saboteur (geheim)",h("select",{id:"set-sab"},h("option",{value:""},"Geen saboteur"),
         PLAYERS.map(p=>h("option",{value:KEY(p),selected:a.saboteur===KEY(p)},p)))),
       h("h3",{},"Teksten"),
-      ta("txt-gedicht","Gedicht (Gedichtlezer, cijfer A)",val(a.gedicht,D.gedicht),12,"De eerste letters van de regels vormen TEL DE KAARSEN."),
-      ta("txt-raadsel","Raadsel (Dialectkenner)",val(a.raadsel,D.raadsel),6,"Zet dit in het Zösters. Het antwoord is het nummer van het azijnflesje."),
-      h("label",{},"Nummer van het azijnflesje (antwoord op het raadsel)",h("input",{type:"text",id:"set-flesje",inputmode:"numeric",maxlength:"1",value:val(a.flesje,D.flesje)})),
-      ta("txt-ketel","Opdrachtkaart van de ketel",val(a.ketelkaart,D.ketelkaart),6,"De kleurentabel wordt automatisch gemaakt: roze = cijfer B."),
+      ta("txt-gedicht","Gedicht (Gedichtlezer, cijfer A)",val(a.gedicht,D.gedicht),10,"De eerste letters van de regels vormen TEL DE BOMEN."),
+      ta("txt-ballen","Opdracht van de Ballenteller (cijfer B)",val(a.ballen,D.ballen),6),
+      ta("txt-raadsel","Raadsel van de Dialectkenner (cijfer D)",val(a.raadsel,D.raadsel),5,"Zet dit in het Zösters."),
       ta("txt-intro","Brief van de Sint (intro op tv)",val(a.intro,D.intro),10,"{min} wordt vervangen door het aantal minuten."),
       ta("txt-straf","Tekst als de tijd om is",val(a.straf,D.straf),3),
       h("h3",{},"Hints"),
@@ -615,35 +615,32 @@ function readSettings(){
   const order=t("set-order").toUpperCase();
   for (const [k,d] of Object.entries(digits)) if (!/^\d$/.test(d)) throw new Error(`Vul bij ${k} één cijfer in.`);
   if (order.length!==4 || [...order].sort().join("")!=="ABCD") throw new Error("De volgorde moet de letters A, B, C en D elk één keer bevatten, bijv. BDAC.");
-  if (!/^[1-3]$/.test(t("set-flesje"))) throw new Error("Het flesje is 1, 2 of 3.");
   const roles={}; for (const p of PLAYERS){ roles[KEY(p)]=Object.keys(ROLES).filter(r=>g(`role-${KEY(p)}-${r}`).checked); }
   const missing=Object.keys(ROLES).filter(r=>!Object.values(roles).some(x=>x.includes(r)));
   if (missing.length) throw new Error("Nog niemand heeft deze rol: "+missing.map(r=>ROLES[r].t).join(", "));
   return { digits, order, durationMin:n("set-dur",5,180), wrongPenaltyMin:n("set-wp",0,30), hintPenaltyMin:n("set-hp",0,30), maxHints:n("set-maxh",0,20),
-    roles, saboteur:g("set-sab").value, gedicht:g("txt-gedicht").value, raadsel:g("txt-raadsel").value, flesje:t("set-flesje"),
-    ketelkaart:g("txt-ketel").value, intro:g("txt-intro").value, straf:t("txt-straf"), waar:t("txt-waar"),
+    roles, saboteur:g("set-sab").value, gedicht:g("txt-gedicht").value, raadsel:g("txt-raadsel").value, ballen:g("txt-ballen").value,
+    version:VERSION, intro:g("txt-intro").value, straf:t("txt-straf"), waar:t("txt-waar"),
     hints:Object.fromEntries(PUZZLES.map(([k])=>[k,lines(g(`hint-${k}`).value)])),
     oordelen:Object.fromEntries(PEOPLE.map(p=>[KEY(p),t(`ord-${KEY(p)}`)])), savedAt:now() };
 }
 /* Maakt per speler de inhoud van de envelop. Alleen die speler kan zijn envelop lezen (databaseregels). */
 function buildSecrets(a){
   const r=rng(a.savedAt|0);
-  // kleurentabel voor de ketel: roze = B, de rest zijn afleiders
-  const pool=[3,1,6,5,2,9,4,7,0,8].map(String).filter(d=>d!==a.digits.B);
-  const kleuren=[["Groen",pool[0]],["Geel",pool[1]],["Paars",pool[2]],["Roze",a.digits.B]];
   // Pietentelefoon: symbool → cijfer, het doel-symbool hoort bij C
   const syms=shuffle(SYMBOLS,r), all=syms.map((s,i)=>({s,d:String(i)}));
   const target=all.find(g=>g.d===a.digits.C).s, grid=shuffle(all,r);
   const row=shuffle([target,...shuffle(SYMBOLS.filter(s=>s!==target),r).slice(0,4)],r).map(s=>({s,t:s===target}));
+  const o=a.order.split("");
   const regels={title:"Zo werkt het",sub:"Lees dit eerst",
-    body:`Jij hebt informatie die de anderen niet hebben. Je mag vertellen wat er in je envelop staat, maar je mag je scherm niet laten zien.\n\nVind samen vier cijfers: A, B, C en D. Zet ze in de goede volgorde en voer de code in.\n\nFoute code: −${a.wrongPenaltyMin} min. Hulppiet: −${a.hintPenaltyMin} min (max. ${a.maxHints}).`};
+    body:`Jij hebt informatie die de anderen niet hebben. Je mag vertellen wat er in je envelop staat, maar je mag je scherm niet laten zien.\n\nVind samen vier cijfers: A, B, C en D. De Archivaris weet in welke volgorde ze moeten. Voer daarna de code in.\n\nFoute code: −${a.wrongPenaltyMin} min. Hulppiet: −${a.hintPenaltyMin} min (max. ${a.maxHints}).`};
   const card={
     gedicht:{title:"De Gedichtlezer",sub:"Cijfer A",body:a.gedicht,foot:"Lees het gedicht hardop voor. Je mag het niet laten zien."},
-    dialect:{title:"De Dialectkenner",sub:"Helpt bij cijfer B",body:a.raadsel,foot:"Het antwoord is het nummer van het flesje dat in de ketel moet. Vertel het aan de Ketelmeester."},
-    ketel:{title:"De Ketelmeester",sub:"Cijfer B",body:a.ketelkaart+"\n\nDe drie flesjes zitten in de schoen. Welk flesje? Dat weet de Dialectkenner.",table:kleuren},
+    ballen:{title:"De Ballenteller",sub:"Cijfer B",body:a.ballen,foot:"Je hebt cijfer A nodig. Iedereen mag helpen tellen."},
+    dialect:{title:"De Dialectkenner",sub:"Cijfer D",body:a.raadsel,foot:"Lees het raadsel hardop voor. Iedereen mag helpen."},
     code:{title:"De Codekenner",sub:"Cijfer C",body:"Dit is de geheime codetabel van de Pieten. De Beschrijver ziet één symbool dat telt. Laat je beschrijven welk symbool het is en zoek het cijfer op.",grid,foot:"Let op: sommige symbolen lijken heel erg op elkaar."},
     beschrijver:{title:"De Beschrijver",sub:"Cijfer C",body:"Alleen het symbool in de rode cirkel telt. Beschrijf het aan de Codekenner. Je mag het niet laten zien en niet tekenen.",row},
-    speurneus:{title:"De Speurneus",sub:"Cijfer D",body:"In de kamer zijn mijtertjes verstopt. Jij weet als enige: alleen de RODE tellen mee. Het aantal rode mijtertjes is cijfer D.\n\nVertel het pas als iemand erom vraagt."},
+    archivaris:{title:"De Archivaris",sub:"De volgorde",body:`Jij bewaakt de volgorde van de code. Vertel deze aanwijzingen pas als iemand erom vraagt:\n\n• ${o[3]} komt als laatste.\n• ${o[2]} staat direct voor ${o[3]}.\n• ${o[1]} staat direct na ${o[0]}.`,foot:"Je mag de aanwijzingen voorlezen, maar je scherm niet laten zien."},
   };
   const out={};
   for (const p of PLAYERS){
