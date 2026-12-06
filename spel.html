@@ -137,6 +137,7 @@ body.tvmode{padding:0;overflow:hidden;height:100vh}
 .book .cover{position:absolute;inset:0;background:linear-gradient(135deg,#8e1d16,#5c120d);border-radius:1vh;display:grid;place-items:center;color:#f3d9a4;font-family:var(--display);font-size:4vh;transform-origin:left center;animation:opencover 2.2s ease-in-out forwards;border:.5vh solid #e2b458}
 @keyframes opencover{to{transform:rotateY(-170deg);opacity:.0}}
 @keyframes openl{from{opacity:0}to{opacity:1}}
+.clue{font-family:var(--display);font-size:20vh;line-height:1;color:#f3d9a4;text-shadow:0 0 5vh rgba(226,180,88,.45);animation:fadein 2s}
 .start{font-size:4vh;padding:2vh 5vw;border-radius:2vh}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -181,7 +182,7 @@ const ROLES = {
 const PUZZLES = [["gedicht","Het gedicht (A)"],["ballen","De kerstballen (B)"],
   ["telefoon","De Pietentelefoon (C)"],["kaarsjes","De kaarsjes en de wijn (D)"],["volgorde","De volgorde"]];
 const SYMBOLS = ["★","☆","✦","✧","◆","◇","●","○","▲","△"];
-const VERSION = 2;   // versie 2: alleen puzzels met wat er in huis is (bomen, ballen, kaarsjes, wijn)
+const VERSION = 3;   // versie 2: alleen puzzels met wat er in huis is (bomen, ballen, kaarsjes, wijn)
 
 /* Antwoorden bij de standaardinstellingen:
    A = 7 kerstbomen · B = 65 kerstballen eerlijk over 7 bomen, rest 2 · C = 5 (Pietentelefoon)
@@ -202,7 +203,7 @@ Open nu allemaal je envelop. Jullie hebben {min} minuten.
 
 Sinterklaas`,
   straf:"De tijd is om! Iedereen opent straks zijn eerste cadeau terwijl hij in rijm vertelt wat erin zit. Maar speel gerust door: het boek moet nog steeds open.",
-  waar:"De pakjes liggen … (vul hier in waar je ze verstopt)",
+  waar:"Ongerboks",
   oordelen:Object.fromEntries(PEOPLE.map(p=>[KEY(p),`${p} was dit jaar heel lief… op een paar dinsdagen na. De Sint knijpt een oogje toe.`])),
   roles:{freek:["gedicht"],kelly:["code"],annemiek:["beschrijver"],petra:["dialect"],martin:["ballen","archivaris"]},
   saboteur:"",
@@ -428,9 +429,10 @@ function renderReveal(){
   const r=G.state.reveal||{};
   const mine=r.oordelen?.[KEY(G.me)];
   return h("div",{class:"stack"},
-    h("div",{class:"panel",style:"text-align:center"},h("h2",{},"Het Grote Boek is open! 📖"),h("p",{class:"muted"},"Kijk naar de tv.")),
+    h("div",{class:"panel",style:"text-align:center"},h("h2",{},"Het Grote Boek is open! 📖"),
+      h("div",{class:"eyebrow"},"De pakjes liggen bij…"),
+      h("div",{class:"clock",style:"font-size:48px;color:var(--goud)"},r.waar||""), h("p",{class:"muted"},"Zoek maar!")),
     mine?h("div",{class:"card"},h("div",{class:"eyebrow"},"Wat de Sint over jou schreef"),h("p",{class:"body"},mine)):null,
-    r.waar?h("div",{class:"card"},h("div",{class:"eyebrow"},"En de pakjes…"),h("p",{class:"body"},r.waar)):null,
     G.state.saboteur?h("div",{class:"card sab"},h("div",{class:"eyebrow"},"De saboteur was…"),h("h3",{},NAME(G.state.saboteur))):null);
 }
 
@@ -483,12 +485,10 @@ function sceneEl(sc){
 }
 function revealSlides(){
   const s=G.state, r=s.reveal||{}, t=now()-(s.solvedAt||now());
-  const ord=PEOPLE.filter(p=>r.oordelen?.[KEY(p)]);
-  const i=Math.floor((t-7000)/9000);
   if (t<7000) return [h("div",{class:"book"},h("div",{class:"pg l"},"✦"),h("div",{class:"pg r"},"✦"),h("div",{class:"cover"},"Het Grote Boek")),
     h("h1",{},"Het Grote Boek is open!"), h("p",{},`Nog ${fmt(Math.max(0,remaining()))} op de klok. Goed gedaan!`)];
-  if (i<ord.length){ const p=ord[i]; return [h("div",{class:"eyebrow"},"Uit het Grote Boek"), h("h1",{},p), h("div",{class:"letter"},r.oordelen[KEY(p)])]; }
-  return [h("div",{class:"eyebrow"},"En nu…"), h("h1",{},"De pakjes!"), h("div",{class:"letter"},r.waar||"")];
+  return [h("div",{class:"eyebrow"},"Het Grote Boek zegt: de pakjes liggen bij…"),
+    h("div",{class:"clue"},r.waar||""), h("p",{},"Zoek maar!")];
 }
 let typing=null;
 function typeLetter(){
@@ -563,7 +563,7 @@ function renderLeider(v){
 
   // instellingen
   // oude instellingen (met ketel en flesjes) vervangen door de nieuwe; eigen teksten blijven bewaard
-  const base = a && a.version===VERSION ? a : {...DEFAULTS, ...(a?{oordelen:a.oordelen||DEFAULTS.oordelen,waar:a.waar||DEFAULTS.waar,saboteur:a.saboteur||"",intro:DEFAULTS.intro,straf:a.straf||DEFAULTS.straf}:{})};
+  const base = a && a.version===VERSION ? a : {...DEFAULTS, ...(a?.version===2?a:{}), version:VERSION, ...(a?{oordelen:a.oordelen||DEFAULTS.oordelen,waar:(!a.waar||a.waar.includes("(vul hier in"))?DEFAULTS.waar:a.waar,saboteur:a.saboteur||"",intro:a.version===2&&a.intro?a.intro:DEFAULTS.intro,straf:a.straf||DEFAULTS.straf}:{})};
   w.append(G.adminLoaded ? settingsForm(base) : h("p",{class:"muted"},"Instellingen laden…"));
   v.append(w);
 }
@@ -604,8 +604,9 @@ function settingsForm(a){
       h("p",{class:"muted small"},"Eén hint per regel, van klein naar groot."),
       PUZZLES.map(([k,nm])=>ta(`hint-${k}`,nm,(a.hints?.[k]?arr(a.hints[k]):D.hints[k]).join("\n"),2)),
       h("h3",{},"Het Grote Boek (na de juiste code)"),
+      h("p",{class:"muted small"},"Ieder ziet zijn eigen oordeel op zijn telefoon."),
       PEOPLE.map(p=>ta(`ord-${KEY(p)}`,`Over ${p}`,val(a.oordelen?.[KEY(p)],D.oordelen[KEY(p)]),2)),
-      ta("txt-waar","Waar liggen de pakjes?",val(a.waar,D.waar),2),
+      ta("txt-waar","Cryptische aanwijzing waar de pakjes liggen",val(a.waar,D.waar),1,"Verschijnt groot op de tv en de telefoons zodra de code goed is."),
       h("button",{class:"btn",onclick:saveSettings},"Opslaan en enveloppen maken")));
   return h("div",{class:"panel"},f);
 }
@@ -741,7 +742,7 @@ function tick(fromRender){
   const sc=activeScene(); const scKey=sc?sc.at:null;
   if (scKey!==lastScene){ lastScene=scKey; render(); }
   if (G.flashUntil && now()>G.flashUntil){ G.flashUntil=0; render(); }
-  if (s.phase==="opgelost"){ const sl=Math.floor((now()-(s.solvedAt||0)-7000)/9000); if(sl!==lastSlide){ lastSlide=sl; render(); } }
+  if (s.phase==="opgelost"){ const sl=now()-(s.solvedAt||0)>=7000; if(sl!==lastSlide){ lastSlide=sl; render(); } }
 }
 setInterval(()=>tick(false),250);
 function onStateForTV(prev){
