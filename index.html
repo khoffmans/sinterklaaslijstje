@@ -297,7 +297,7 @@ function form(it){
           S.draftPhoto?h("button",{type:"button",class:"btn ghost",onclick:()=>setPhoto(null)},"Foto weghalen"):null))),
     h("div",{class:"actions"},
       it?h("button",{type:"button",class:"btn ghost",onclick:()=>{S.editing=null;S.draftPhoto=null;S.clearForm=true;render();}},"Annuleren"):null,
-      h("button",{class:"btn",type:"submit",id:"f-save"},it?"Opslaan":"Toevoegen aan mijn lijstje")));
+      h("button",{class:"btn",type:"submit",id:"f-save",disabled:S.saving},S.saving?"Bezig…":it?"Opslaan":"Toevoegen aan mijn lijstje")));
   if (it){ f.querySelector("#f-name").value=it.name||""; f.querySelector("#f-desc").value=it.desc||""; f.querySelector("#f-link").value=it.link||""; }
   return f;
 }
@@ -318,18 +318,23 @@ document.addEventListener("paste",async e=>{
   const file=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"))?.getAsFile();
   if (file){ e.preventDefault(); setPhoto(await shrink(file)); toast("Foto geplakt"); }
 });
+let lastSave={key:"",at:0};
 async function save(e,it){
   e.preventDefault();
+  if (S.saving) return;                                   // al bezig: tweede tik negeren
   const name=$("#f-name").value.trim(); if(!name) return;
   let link=$("#f-link").value.trim(); if(link && !/^https?:\/\//i.test(link)) link="https://"+link;
   if (link && !safeUrl(link)){ toast("Die link klopt niet"); return; }
+  const key=name+"|"+link;
+  if (!it && key===lastSave.key && Date.now()-lastSave.at<15000){ toast("Deze wens staat er al op"); return; }
   const body={name,desc:$("#f-desc").value.trim(),link,photo:S.draftPhoto||"",createdAt:it?.createdAt||Date.now(),updatedAt:Date.now()};
-  $("#f-save").disabled=true;
-  try{
-    if (it) await set(ref(db,`items/${KEY(S.me)}/${it.id}`),body);
-    else await set(push(ref(db,`items/${KEY(S.me)}`)),body);
-    S.editing=null; S.draftPhoto=null; S.clearForm=true; toast(it?"Opgeslagen":"Toegevoegd"); render();
-  }catch(err){ fail(err); const b=$("#f-save"); if(b) b.disabled=false; }
+  S.saving=true; lastSave={key,at:Date.now()};
+  const write = it ? set(ref(db,`items/${KEY(S.me)}/${it.id}`),body) : set(push(ref(db,`items/${KEY(S.me)}`)),body);
+  // Formulier meteen leegmaken, ook als de server nog moet bevestigen (traag mobiel netwerk)
+  S.editing=null; S.draftPhoto=null; S.clearForm=true; render();
+  try{ await write; toast(it?"Opgeslagen":"Toegevoegd"); }
+  catch(err){ fail(err); lastSave={key:"",at:0}; }
+  finally{ S.saving=false; render(); }
 }
 
 function renderTheirs(v,who,theirs){
