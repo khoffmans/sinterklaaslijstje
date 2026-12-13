@@ -353,6 +353,71 @@ const sfx = {
   fanfare: () => [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'square', .07, i * .16)),
 };
 
+// ---------- achtergrondmuziek (eigen deuntje, live gespeeld) ----------
+const MUZIEK_BPM = 116;
+const MUZIEK_VOLUME = { lobby: .55, vraag: .4, uitslag: .3, einde: .5 };
+const AKKOORD = [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]];   // C G Am F
+const MELODIE = [
+  [76, 0, 76, 79, 77, 76, 74, 0], [74, 0, 74, 77, 76, 74, 72, 0], [72, 0, 72, 76, 74, 72, 71, 0], [69, 72, 74, 76, 77, 0, 76, 0],
+  [79, 0, 79, 76, 77, 79, 81, 0], [79, 0, 74, 0, 77, 76, 74, 0], [76, 77, 79, 76, 72, 74, 76, 0], [77, 76, 74, 72, 74, 0, 72, 0],
+];
+let MUSIC = localStorage.getItem('a36-muziek') !== 'uit', musicGain = null, musicStarted = false, musicTimer = null, mNext = 0, mStep = 0, noiseBuf = null;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function mNote(m, t, d, type, vol) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = mtof(m);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(musicGain); o.start(t); o.stop(t + d + .05);
+}
+function mKick(t) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+  g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
+  o.connect(g).connect(musicGain); o.start(t); o.stop(t + .2);
+}
+function mHat(t) {
+  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * .05, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  n.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 7000;
+  g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .04);
+  n.connect(f).connect(g).connect(musicGain); n.start(t);
+}
+function mSchedule() {
+  const s16 = 60 / MUZIEK_BPM / 4;
+  while (mNext < AC.currentTime + .15) {
+    const t = mNext, bar = Math.floor(mStep / 16) % 8, i = mStep % 16, ch = AKKOORD[bar % 4];
+    if (i % 4 === 0) { mNote(ch[0] + (i % 8 ? 12 : 0), t, s16 * 3, 'triangle', .35); mKick(t); }
+    if (i % 4 === 2) { ch.forEach(m => mNote(m + 12, t, s16 * 1.5, 'square', .025)); mHat(t); }
+    if (i % 2 === 0) { const m = MELODIE[bar][i / 2]; if (m) mNote(m, t, s16 * 1.8, 'square', .05); }
+    mNext += s16; mStep++;
+  }
+}
+function musicStart() {
+  audioOn(); if (!AC || musicStarted) return;
+  musicStarted = true;
+  musicGain = AC.createGain(); musicGain.gain.value = 0; musicGain.connect(AC.destination);
+  mNext = AC.currentTime + .1; mStep = 0;
+  musicTimer = setInterval(mSchedule, 30);
+  musicLevel(); renderMusicBtn();
+}
+function musicLevel(fade = 1.2) {
+  if (!musicGain) return;
+  const v = MUSIC ? (MUZIEK_VOLUME[G.phase] ?? .4) : 0, t = AC.currentTime;
+  musicGain.gain.cancelScheduledValues(t); musicGain.gain.setValueAtTime(musicGain.gain.value, t);
+  if (G.phase === 'einde' && MUSIC) { musicGain.gain.linearRampToValueAtTime(0, t + .3); musicGain.gain.setValueAtTime(0, t + 3); musicGain.gain.linearRampToValueAtTime(v, t + 5); }
+  else musicGain.gain.linearRampToValueAtTime(v, t + fade);
+}
+function toggleMusic() {
+  if (!musicStarted) { MUSIC = true; musicStart(); }
+  else { MUSIC = !MUSIC; musicLevel(.4); }
+  localStorage.setItem('a36-muziek', MUSIC ? 'aan' : 'uit'); renderMusicBtn();
+}
+function renderMusicBtn() {
+  const b = $('#mbtn'); if (!b) return;
+  b.textContent = !musicStarted && MUSIC ? '🎵 Klik voor muziek' : MUSIC ? '🎵' : '🎵̸';
+  b.style.opacity = MUSIC ? '' : '.35';
+}
+
 // ---------- confetti ----------
 function confetti(ms = 6000) {
   const c = $('#confetti'), x = c.getContext('2d');
@@ -487,6 +552,8 @@ function startHost() {
   for (const p of Object.values(G.players)) p.online = false;
   save(); connect(); render(); wakeLock();
   setInterval(tick, 200);
+  const firstTouch = () => { if (MUSIC) musicStart(); document.removeEventListener('pointerdown', firstTouch); document.removeEventListener('keydown', firstTouch); };
+  document.addEventListener('pointerdown', firstTouch); document.addEventListener('keydown', firstTouch);
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
@@ -618,6 +685,7 @@ function chrome(inner, hint) {
       <span class="pill net" id="net"></span>
       <span class="spacer"></span>
       ${G.phase !== 'lobby' ? `<span class="pill">Code <b>${G.code}</b></span>` : ''}
+      <button class="tool" id="mbtn" onclick="event.stopPropagation();toggleMusic()" title="Achtergrondmuziek aan/uit"></button>
       <button class="tool" onclick="SOUND=!SOUND;this.textContent=SOUND?'🔊':'🔇';audioOn()" title="Geluid">${SOUND ? '🔊' : '🔇'}</button>
       <button class="tool" onclick="document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()" title="Volledig scherm">⛶</button>
       <button class="tool" onclick="restart(${G.phase !== 'lobby'})" title="${G.phase !== 'lobby' ? 'Opnieuw spelen' : 'Nieuwe quiz'}">↺</button>
@@ -638,7 +706,7 @@ function render() {
   else if (G.phase === 'vraag') renderVraag();
   else if (G.phase === 'uitslag') renderUitslag();
   else renderEinde();
-  renderNet();
+  renderNet(); renderMusicBtn(); musicLevel();
 }
 function live() {   // kleine updates zonder alles opnieuw te tekenen
   renderNet();
