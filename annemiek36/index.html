@@ -191,7 +191,14 @@ body.phone{font-size:17px}
 .pts{font-size:2.4rem;font-weight:700;color:var(--gold)}
 .sent{font-size:1.2rem;margin-top:.8rem}
 .sentans{display:inline-block;padding:.5rem 1.1rem;border-radius:1rem;font-weight:700;font-size:1.3rem;margin-top:.6rem}
-.leaflet-container{background:#cfe3ef;font-family:inherit}
+.leaflet-container{background:#a8d5ee;font-family:inherit}
+.city{background:none;border:0;box-shadow:none;color:#2b0f4c;font-weight:600;font-size:13px;padding:0 4px;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.city::before{display:none}
+.zoomhint{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:8px;background:rgba(43,15,76,.85);color:#fff;font-size:.9rem;padding:3px 10px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.sing{text-align:center;margin-top:.6em}
+.sing .mic{font-size:4em;line-height:1;animation:wobble 1s ease-in-out infinite;display:inline-block}
+.sing h3{font-size:2.4em;color:var(--gold);margin:.1em 0 .3em}
+.sing .lyr{font-size:1.6em;line-height:1.45;font-weight:500}
 .pin{display:grid;place-items:center;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);font-size:18px}
 .star{font-size:34px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .lbl{background:#2b0f4c;color:#fff;border:0;border-radius:8px;font-family:inherit;font-weight:600;font-size:14px;padding:2px 8px;box-shadow:none}
@@ -214,7 +221,7 @@ const SPELERS = ['Tijn', 'Jula', 'Julian', 'Mateo'];
 const SUSTEREN = [51.0645, 5.8597];
 
 const VRAGEN = [
-  { type: 'kaart', tijd: 45,
+  { type: 'kaart', tijd: 50,
     vraag: 'Waar ligt Susteren? Zet een pin op de kaart!',
     uitleg: 'Susteren ligt in Limburg, tussen Sittard en Roermond, vlak bij de grens met België en Duitsland.' },
   { type: 'keuze', tijd: 20,
@@ -226,6 +233,10 @@ const VRAGEN = [
     opties: ['10', '20', '30', '40'], goed: 3,
     uitleg: 'Van 36 naar 40 is maar 4 jaar. Naar 30 is het 6 jaar.' },
   { type: 'keuze', tijd: 20,
+    vraag: 'Hoe heet het zoontje van Annemiek en Kevin?',
+    opties: ['Daan', 'Floris', 'Sem', 'Luuk'], goed: 1,
+    uitleg: 'Floris! Het zoontje van Annemiek en Kevin.' },
+  { type: 'keuze', tijd: 20,
     vraag: 'In welk soort werk werkt Annemiek?',
     opties: ['Zorg', 'Onderwijs', 'Financieel', 'Bouw'], goed: 2,
     uitleg: 'Annemiek werkt in de financiële wereld. Slim met cijfers en geld!' },
@@ -234,9 +245,18 @@ const VRAGEN = [
     opties: ['Speculaas', 'Taart', 'Pindakaas', 'Vlaai'], goed: 3,
     uitleg: 'Limburgse vlaai! Met kersen, abrikozen, rijst of pudding.' },
   { type: 'keuze', tijd: 20,
+    vraag: 'Hoe lang reis je vanaf hier (Susteren) naar Duitsland?',
+    opties: ['5 minuten', '1 uur', '2 uur', '4 uur'], goed: 0,
+    uitleg: 'Maar 5 minuten! De grens met Duitsland ligt vlak bij Susteren.' },
+  { type: 'keuze', tijd: 20, zingen: true,
     vraag: 'Welk liedje zingen we als Annemiek jarig is?',
     opties: ['Altijd is Kortjakje ziek', 'Lang zal ze leven', 'Sinterklaas kapoentje', 'In de maneschijn'], goed: 1,
-    uitleg: 'Lang zal ze leven in de gloria! Hieperdepiep… HOERA!' },
+    tekst: ['Lang zal ze leven, lang zal ze leven,', 'lang zal ze leven in de gloria,', 'in de gloria, in de gloria!', 'Hieperdepiep… HOERA! 🎉'],
+    uitleg: 'Iedereen die meezingt krijgt de punten!' },
+  { type: 'keuze', tijd: 15,
+    vraag: 'Is Kevin jonger of ouder dan Annemiek?',
+    opties: ['Jonger', 'Ouder'], goed: 0,
+    uitleg: 'Kevin is jonger dan Annemiek.' },
   { type: 'keuze', tijd: 20,
     vraag: 'Wat roep je in Limburg tegen iemand die jarig is?',
     opties: ['Alaaf!', 'Houdoe!', 'Proficiat!', 'Moi!'], goed: 2,
@@ -245,10 +265,18 @@ const VRAGEN = [
     vraag: 'Wat is de hoofdstad van de provincie Limburg?',
     opties: ['Venlo', 'Susteren', 'Maastricht', 'Sittard'], goed: 2,
     uitleg: 'Maastricht is de hoofdstad van Limburg.' },
+  { type: 'keuze', tijd: 20,
+    vraag: 'Hoe heet het nieuwste nichtje van Floris?',
+    opties: ['Lieke', 'Fiene', 'Klara', 'Mia'], goed: 1,
+    uitleg: 'Fiene is het nieuwste nichtje van Floris.' },
   { type: 'keuze', tijd: 25,
     vraag: 'Annemiek wordt nu 36. Hoe oud is ze over 10 jaar?',
     opties: ['26', '40', '46', '360'], goed: 2,
     uitleg: '36 + 10 = 46 jaar.' },
+  { type: 'keuze', tijd: 15,
+    vraag: 'Gaan we straks naar een winterfeest hier in het dorp?',
+    opties: ['Ja!', 'Nee'], goed: 0,
+    uitleg: 'Ja! Straks gaan we met z\'n allen naar het winterfeest. ❄️' },
   { type: 'schat', tijd: 45, dubbel: true, antwoord: 13149,
     vraag: 'Schatvraag! Hoeveel nachtjes heeft Annemiek geslapen in 36 jaar?',
     uitleg: '36 jaar × 365 dagen, plus 9 schrikkeldagen = 13.149 nachtjes!' },
@@ -259,6 +287,7 @@ const PUNTEN_GOED = 100;          // goed antwoord
 const PUNTEN_SNEL = 50;           // extra, hoe sneller hoe meer
 const PUNTEN_KAART = 150;         // pin precies op Susteren; 0 bij 150 km of verder
 const PUNTEN_SCHAT = [200, 140, 90, 50]; // dichtstbij, 2e, 3e, 4e (dubbele punten)
+const PUNTEN_ZINGEN = 150;       // zingvraag: iedereen krijgt dit
 
 // ---------- hulpjes ----------
 const $ = s => document.querySelector(s);
@@ -281,9 +310,27 @@ function km(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 const NL_BOUNDS = [[50.68, 3.2], [53.62, 7.3]];
-const TILES_KAAL = 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png';
-const TILES_NAMEN = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-const ATTR = '© OpenStreetMap © CARTO';
+// Kaart: eigen kaart van Nederland (provincies + gemeenten) uit nederland.json, geen kaartdienst nodig
+let GEO = null;
+const geoReady = fetch('nederland.json').then(r => r.json()).then(d => (GEO = d)).catch(e => console.warn('kaart', e));
+const STEDEN = [['Amsterdam', 52.373, 4.893], ['Rotterdam', 51.922, 4.479], ['Groningen', 53.219, 6.567], ['Maastricht', 50.851, 5.691], ['Eindhoven', 51.441, 5.47], ['Zwolle', 52.516, 6.083]];
+function nlMap(id, opts = {}) {
+  const map = L.map(id, { preferCanvas: true, attributionControl: false, zoomSnap: .25, ...opts });
+  map.fitBounds(NL_BOUNDS);
+  map.createPane('top').style.zIndex = 450;
+  geoReady.then(() => {
+    if (!GEO || !map._container?.isConnected) return;
+    const base = { interactive: false };
+    L.geoJSON(GEO.buren, { ...base, style: { color: '#c8bfae', weight: 1, fillColor: '#e9e4d8', fillOpacity: 1 } }).addTo(map);
+    L.geoJSON(GEO.gem, { ...base, style: { color: '#d9cdb4', weight: .7, fillColor: '#fbf6e9', fillOpacity: 1 } }).addTo(map);
+    L.geoJSON(GEO.prov, { ...base, style: { color: '#7d6b52', weight: 2, fill: false } }).addTo(map);
+    if (opts.steden) for (const [n, la, lo] of STEDEN)
+      L.circleMarker([la, lo], { ...base, radius: 4, color: '#2b0f4c', weight: 2, fillColor: '#fff', fillOpacity: 1 })
+        .bindTooltip(n, { permanent: true, direction: 'right', className: 'city' }).addTo(map);
+    opts.done && opts.done(map);
+  });
+  return map;
+}
 async function wakeLock() { try { await navigator.wakeLock?.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeLock(); });
 
@@ -510,6 +557,7 @@ function reveal() {
   G.prev = Object.fromEntries(plist().map(p => [p.dev, p.score]));
   if (q.type === 'keuze') {
     for (const [dev, a] of Object.entries(G.answers)) {
+      if (q.zingen) { R[dev] = { ok: true, pts: PUNTEN_ZINGEN, sing: true, detail: 'Iedereen zingt mee, dus iedereen krijgt de punten!' }; continue; }
       const ok = a.v === q.goed;
       const frac = Math.max(0, Math.min(1, (G.deadline - a.at) / (q.tijd * 1000)));
       R[dev] = { ok, pts: ok ? PUNTEN_GOED + Math.round(PUNTEN_SNEL * frac) : 0, detail: ok ? 'Goed!' : 'Het goede antwoord was: ' + q.opties[q.goed] };
@@ -527,6 +575,7 @@ function reveal() {
       R[x.dev] = { ok: place === 0, pts: PUNTEN_SCHAT[place] ?? 20, place: place + 1, detail: `Jij zei ${fmt(G.answers[x.dev].v)}. Het was ${fmt(q.antwoord)}.` };
     });
   }
+  if (q.zingen) for (const p of plist()) R[p.dev] = R[p.dev] || { ok: true, pts: PUNTEN_ZINGEN, sing: true, detail: 'Iedereen zingt mee, dus iedereen krijgt de punten!' };
   for (const [dev, r] of Object.entries(R)) if (G.players[dev]) G.players[dev].score += r.pts;
   G.results = R; G.phase = 'uitslag';
   save(); render(); broadcast(); sfx.reveal();
@@ -610,7 +659,7 @@ function renderLobby() {
     <div class="lobby">
       <div>
         <h1>Annemiek<br>wordt <span class="n36">36!</span> 🎉</h1>
-        <div class="sub">De grote verjaardagsquiz · 10 vragen</div>
+        <div class="sub">De grote verjaardagsquiz · ${VRAGEN.length} vragen</div>
         <div class="join">
           <div class="qr" id="qr"></div>
           <div class="how">📱 Scan de QR-code met je telefoon<br>en kies je naam.
@@ -644,9 +693,7 @@ function renderVraag() {
   app.innerHTML = chrome(`${qhead(q)}<div class="qtext rise">${esc(q.vraag)}</div>${body}<div class="answered" id="answered"></div>`,
     'Iedereen klaar of tijd op? Dan komt het antwoord vanzelf. Eerder stoppen: <kbd>spatie</kbd>');
   if (q.type === 'kaart') setTimeout(() => {
-    tvMap = L.map('tvmap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, keyboard: false });
-    L.tileLayer(TILES_KAAL, { attribution: ATTR, subdomains: 'abcd' }).addTo(tvMap);
-    tvMap.fitBounds(NL_BOUNDS);
+    tvMap = nlMap('tvmap', { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, keyboard: false, touchZoom: false, boxZoom: false });
   });
   tick(); live();
 }
@@ -658,6 +705,7 @@ function renderUitslag() {
       const who = ps.filter(p => G.answers[p.dev]?.v === i);
       return `<div class="ropt o${i} ${i === q.goed ? 'good' : ''}"><span class="shape">${i === q.goed ? '✔' : VORM[i]}</span>${esc(o)}<span class="who">${who.map(p => av(p)).join('')}</span></div>`;
     }).join('')}</div>`;
+    if (q.zingen) left = `<div class="sing"><span class="mic">🎤</span><h3>Allemaal zingen!</h3><div class="lyr">${q.tekst.map(esc).join('<br>')}</div></div>`;
   } else if (q.type === 'kaart') {
     const list = ps.filter(p => G.results[p.dev]).sort((a, b) => G.results[a.dev].km - G.results[b.dev].km);
     left = `<div class="revmap"><div class="bigmap" id="tvmap"></div><div class="guesses">${list.map(p => `<div class="guess">${av(p)}${esc(p.name)}<span class="v">${fmt(Math.round(G.results[p.dev].km))} km</span></div>`).join('') || '<p>Niemand heeft een pin gezet.</p>'}</div></div>`;
@@ -674,13 +722,12 @@ function renderUitslag() {
     </div>`, `Druk op <kbd>spatie</kbd> voor ${last ? 'de einduitslag' : 'de volgende vraag'}`);
   board();
   if (q.type === 'kaart') setTimeout(() => {
-    tvMap = L.map('tvmap', { zoomControl: false, scrollWheelZoom: false });
-    L.tileLayer(TILES_NAMEN, { attribution: ATTR, subdomains: 'abcd' }).addTo(tvMap);
+    tvMap = nlMap('tvmap', { zoomControl: false, scrollWheelZoom: false, steden: true });
     const pts = [SUSTEREN];
     for (const p of ps) {
       const a = G.answers[p.dev]; if (!a) continue;
       pts.push(a.v);
-      L.polyline([a.v, SUSTEREN], { color: p.kleur, weight: 3, dashArray: '6 6' }).addTo(tvMap);
+      L.polyline([a.v, SUSTEREN], { pane: 'top', color: p.kleur, weight: 3, dashArray: '6 6' }).addTo(tvMap);
       L.marker(a.v, { icon: L.divIcon({ className: '', html: `<div class="pin" style="width:34px;height:34px;background:${p.kleur}">${p.emoji}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }) })
         .bindTooltip(esc(p.name), { permanent: true, direction: 'top', offset: [0, -16], className: 'lbl' }).addTo(tvMap);
     }
@@ -800,12 +847,13 @@ function renderP() {
     const r = st.res;
     const good = r.ok;
     app.innerHTML = `<div class="ph">${pTop()}${off}<div class="ph-body">
+      ${r.sing ? `<div class="big pop">🎤</div><h2>Zingen maar!</h2><div class="pts">+${r.pts} punten</div><p style="margin-top:.6rem">Iedereen die meezingt krijgt de punten.<br>Lang zal ze leven…</p></div></div>` : `
       <div class="big pop">${good ? '🎉' : r.pts > 0 ? '👍' : st.mine === null ? '⏰' : '😅'}</div>
       <h2>${good ? 'Goed zo!' : r.pts > 0 ? 'Niet slecht!' : st.mine === null ? 'Te laat…' : 'Helaas!'}</h2>
       <div class="pts">+${r.pts} punten</div>
       <p style="margin-top:.6rem">${esc(r.detail)}</p>
       <p style="margin-top:1.2rem;font-size:1.25rem;color:#fff">Je staat op plek <b>${me.rank}</b> van ${me.of}</p>
-      <p style="margin-top:1rem">👀 Kijk naar de TV</p></div></div>`;
+      <p style="margin-top:1rem">👀 Kijk naar de TV</p></div></div>`}`;
     if (navigator.vibrate) navigator.vibrate(good ? [60, 60, 60] : 150);
     return;
   }
@@ -835,9 +883,9 @@ function renderP() {
       <div class="phmap" id="phmap"></div>
       <div class="mapbar"><button class="btn" id="pinbtn" disabled onclick="phPin&&pAnswer([+phPin.getLatLng().lat.toFixed(5),+phPin.getLatLng().lng.toFixed(5)])">Tik op de kaart 👆</button></div></div>`;
     setTimeout(() => {
-      phMap = L.map('phmap', { zoomControl: false, attributionControl: false, minZoom: 6, maxZoom: 11, maxBounds: [[49.9, 1.8], [54.3, 8.8]], maxBoundsViscosity: .8 });
-      L.tileLayer(TILES_KAAL, { subdomains: 'abcd' }).addTo(phMap);
-      phMap.fitBounds(NL_BOUNDS);
+      phMap = nlMap('phmap', { zoomControl: true, minZoom: 6, maxZoom: 12, maxBounds: [[49.9, 1.8], [54.3, 8.8]], maxBoundsViscosity: .8 });
+      $('#phmap').insertAdjacentHTML('beforeend', '<div class="zoomhint">🤏 Knijp om in te zoomen</div>');
+      phMap.once('zoomstart', () => $('.zoomhint')?.remove());
       const me = st.me;
       phMap.on('click', e => {
         const icon = L.divIcon({ className: '', html: `<div class="pin" style="width:38px;height:38px;background:${me.kleur}">📍</div>`, iconSize: [38, 38], iconAnchor: [19, 19] });
